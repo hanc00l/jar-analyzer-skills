@@ -134,8 +134,8 @@ auto-audit --jar <target>
 
 | 层级 | 文件 | 规则数 | 严格度 |
 |------|------|--------|--------|
-| **引擎级** | `assets/blacklist-engine.txt` | ~75 | 严格：build-db 阶段排除的类不入 SQLite；不含 JDK/Apache 全包/序列化库/ORM/Groovy 等 sink 宿主 |
-| **向量级** | `assets/blacklist-vector.txt` | ~165 | 宽松：仅过滤候选调用者；sink 由向量 YAML 独立匹配 |
+| **引擎级** | `assets/blacklist-engine.txt` | ~80 | 严格：build-db 阶段排除的类不入 SQLite；不含 JDK/Apache 全包/序列化库/ORM/Groovy 等 sink 宿主 |
+| **向量级** | `assets/blacklist-vector.txt` | ~185 | 宽松：仅过滤候选调用者；sink 由向量 YAML 独立匹配 |
 
 > ⚠️ **Groovy 仅向量级排除**：`groovy/` 不在引擎级（`GroovyShell.evaluate()` 是 RCE sink，必须在 DB 中保留）。
 

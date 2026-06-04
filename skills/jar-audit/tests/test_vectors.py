@@ -209,6 +209,7 @@ class TestEngineBlacklistSafety(unittest.TestCase):
             "org/apache/velocity/",    # SSTI sink
             "groovy/",                 # GroovyShell.evaluate() is RCE sink
             "org/codehaus/groovy/",    # Groovy runtime (RCE sink)
+            "ognl/",                   # Ognl.getValue() is expression injection sink
         ]
         for pkg in forbidden:
             self.assertNotIn(pkg, rules,
@@ -226,6 +227,9 @@ class TestEngineBlacklistSafety(unittest.TestCase):
             "org/javassist/",   # 字节码
             "io/micrometer/",   # 监控
             "kotlin/",          # Kotlin 运行时
+            "reactor/",         # Project Reactor (groupId ≠ package)
+            "okio/",            # Okio (OkHttp 伴生库)
+            "org/sqlite/",      # SQLite JDBC 驱动
         ]
         for pkg in required:
             self.assertIn(pkg, rules,

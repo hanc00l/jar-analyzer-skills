@@ -111,8 +111,8 @@ init [--jar <target.jar>]  →  build-db  →  profile  →  graph
 
 | 层级 | 文件 | 规则数 | 用法 | 严格度 |
 |------|------|--------|------|--------|
-| **引擎级** | `assets/blacklist-engine.txt` | ~75 | `build-db -b` 传入；排除的类不入 SQLite，sink 也会丢失 | 严格：不含 JDK/Apache 全包/序列化库/模板引擎/ORM/Groovy 等 sink 宿主 |
-| **向量级** | `assets/blacklist-vector.txt` | ~165 | `engine/vectors.py` 加载每个向量 YAML 时自动合并为 base | 宽松：包含引擎级 + 框架/SDK/驱动，sink 由向量 YAML 独立匹配 |
+| **引擎级** | `assets/blacklist-engine.txt` | ~80 | `build-db -b` 传入；排除的类不入 SQLite，sink 也会丢失 | 严格：不含 JDK/Apache 全包/序列化库/模板引擎/ORM/Groovy 等 sink 宿主 |
+| **向量级** | `assets/blacklist-vector.txt` | ~185 | `engine/vectors.py` 加载每个向量 YAML 时自动合并为 base | 宽松：包含引擎级 + 框架/SDK/驱动，sink 由向量 YAML 独立匹配 |
 
 **引擎级覆盖范围（10 大类）**：日志、测试、字节码/代码生成、监控/可观测性、注解/静态分析、API 文档、Kotlin/Scala 运行时、工具类/CLI、缓存/调度、云 SDK/消息队列/APM
 

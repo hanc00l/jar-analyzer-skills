@@ -87,6 +87,8 @@ org/jooq/
 org/flywaydb/
 org/liquibase/
 com/alibaba/druid/
+org/sqlite/
+com/kingbase8/
 
 # ============================================================
 # 六、Google 库（Guava、Gson、Protobuf、Guice、Cloud SDK 等）
@@ -117,6 +119,7 @@ io/dropwizard/
 com/squareup/
 okhttp3/
 okhttp/
+okio/
 
 # ============================================================
 # 十、NoSQL / 搜索 / 缓存
@@ -140,7 +143,7 @@ org/ehcache/
 # ============================================================
 com/rabbitmq/
 io/reactivex/
-io/projectreactor/
+reactor/
 org/reactivestreams/
 
 # ============================================================
@@ -160,6 +163,8 @@ org/thymeleaf/
 org/freemarker/
 org/apache/velocity/
 com/github/jknack/
+# ognl/  — ⚠️  仅向量级！Ognl.getValue() 是表达式注入 sink，绝不可加入引擎级
+ognl/
 
 # ============================================================
 # 十四、XML 处理库（XXE sink 在 javax/xml/parsers/ 下）
@@ -171,6 +176,7 @@ org/apache/xerces/
 org/apache/xalan/
 com/ctc/wstx/
 org/codehaus/woodstox/
+org/openxmlformats/
 
 # ============================================================
 # 十五、云服务商 SDK
@@ -181,6 +187,8 @@ com/azure/
 com/alibaba/cloud/
 com/alibaba/csp/sentinel/
 com/alibaba/nacos/
+com/aliyun/
+com/aliyuncs/
 
 # ============================================================
 # 十六、其他常见库 / 框架
@@ -199,11 +207,21 @@ weblogic/
 play/
 org/json/
 com/jayway/jsonpath/
+com/novell/ldap/
+org/geotools/
+org/xerial/snappy/
+org/odftoolkit/
+org/locationtech/jts/
+com/querydsl/
+io/minio/
+com/netflix/
+com/opencsv/
 
 # ============================================================
 # 十七、其他驱动 / 工具
 # ============================================================
 com/xxl/job/
+com/github/pagehelper/
 
 
 # ============================================================
@@ -282,11 +300,15 @@ com/typesafe/
 org/quartz/
 org/joda/
 
+# 数据库驱动
+org/sqlite/
+
 # 消息队列/响应式（引擎级新增，防御性冗余）
 com/rabbitmq/
 io/reactivex/
-io/projectreactor/
+reactor/
 org/reactivestreams/
+okio/
 
 # 云服务商 SDK（引擎级新增，防御性冗余）
 com/amazonaws/
@@ -295,6 +317,8 @@ com/azure/
 com/alibaba/cloud/
 com/alibaba/csp/sentinel/
 com/alibaba/nacos/
+com/aliyun/
+com/aliyuncs/
 
 # 分布式调度
 com/xxl/job/

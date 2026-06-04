@@ -105,11 +105,15 @@ org/quartz/
 # ===== 时间库（Joda-Time） =====
 org/joda/
 
+# ===== 数据库驱动（无业务安全 sink，仅 JDBC 实现） =====
+org/sqlite/
+
 # ===== 消息队列 / 响应式（无安全 sink，纯数据传输） =====
 com/rabbitmq/
 io/reactivex/
-io/projectreactor/
+reactor/
 org/reactivestreams/
+okio/
 
 # ===== 云服务商 SDK =====
 com/amazonaws/
@@ -118,6 +122,8 @@ com/azure/
 com/alibaba/cloud/
 com/alibaba/csp/sentinel/
 com/alibaba/nacos/
+com/aliyun/
+com/aliyuncs/
 
 # ===== 分布式调度 =====
 com/xxl/job/
