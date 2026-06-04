@@ -118,7 +118,7 @@ def cmd_build_db(args):
     if args.white_list:
         cmd += ["-w", args.white_list]
     if args.black_list:
-        cmd += ["-b", args.black_list]
+        cmd += ["--black-list-file", args.black_list]
     subprocess.run(cmd, check=True, cwd=str(out_dir))
     db_path = out_dir / "jar-analyzer.db"
     if db_path.exists():
@@ -1459,6 +1459,23 @@ def cmd_run(args):
     print(run_dir)
 
 
+def _resolve_engine_blacklist(args) -> str | None:
+    """解析 build-db 阶段使用的引擎级黑名单路径。
+    优先级：--no-engine-blacklist > --engine-blacklist > 默认 assets/blacklist-engine.txt。
+    默认文件不存在则返回 None（不传 -b）。
+    """
+    if getattr(args, "no_engine_blacklist", False):
+        return None
+    custom = getattr(args, "engine_blacklist", None)
+    if custom:
+        p = Path(custom)
+        if not p.exists():
+            raise SystemExit(f"engine blacklist not found: {custom}")
+        return str(p.resolve())
+    default_bl = _ASSETS_DIR / "blacklist-engine.txt"
+    return str(default_bl.resolve()) if default_bl.exists() else None
+
+
 def cmd_auto_audit(args):
     """Fully automated Phase 1: build-db -> init -> profile -> graph -> per-vector (freeze+reach+next)."""
     jar_path = args.jar
@@ -1467,9 +1484,12 @@ def cmd_auto_audit(args):
     jar_resolved = str(Path(jar_path).resolve())
     out_root = args.output or str(_DEFAULT_RUNS_DIR)
 
-    # 1. Build DB
+    # 1. Build DB（默认挂载引擎级黑名单，减小数据库体积；可用 --no-engine-blacklist 关闭）
+    engine_blacklist = _resolve_engine_blacklist(args)
     print("[auto-audit] Step 1/6: Building database...")
-    cmd_build_db(SimpleNamespace(jar=jar_path, out=out_root, inner_jars=getattr(args, "inner_jars", False), quick=False, white_list=None, black_list=None))
+    if engine_blacklist:
+        print(f"[auto-audit]   engine blacklist: {engine_blacklist}")
+    cmd_build_db(SimpleNamespace(jar=jar_path, out=out_root, inner_jars=getattr(args, "inner_jars", False), quick=False, white_list=None, black_list=engine_blacklist))
     db_path = Path(out_root) / "jar-analyzer.db"
     if not db_path.exists():
         raise SystemExit("DB not generated")
@@ -1737,6 +1757,9 @@ def main():
     p.add_argument("--allow-unreachable", action="store_true")
     p.add_argument("--inner-jars", action="store_true", help="resolve nested JARs (Spring Boot FatJar)")
     p.add_argument("--entry-no-auth-hints", action="store_true")
+    p.add_argument("--no-engine-blacklist", action="store_true",
+                   help="disable default engine blacklist (assets/blacklist-engine.txt) for build-db")
+    p.add_argument("--engine-blacklist", help="override engine blacklist path (default: assets/blacklist-engine.txt)")
     p.set_defaults(fn=cmd_auto_audit)
 
     p = sub.add_parser("status")

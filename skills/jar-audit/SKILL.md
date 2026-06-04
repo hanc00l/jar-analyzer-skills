@@ -13,6 +13,15 @@ description: 基于 jar-analyzer-engine（CLI）的证据驱动 Java 安全审�
 - **DB(SQLite)**：由 `jar-analyzer-engine -j` 自动构建，Freeze/coverage/entry/graph 全部基于此
 - **反编译**：由 `jar-analyzer-engine -d` 自动完成（替代 MCP），缓存到 `runs/<id>/decompile/`
 
+## 黑名单架构（双层过滤）
+
+| 层级 | 文件 | 用法 | 严格度 |
+|------|------|------|--------|
+| **引擎级** | `assets/blacklist-engine.txt` | `auto-audit` 默认挂载到 `build-db -b`；可用 `--no-engine-blacklist` 关闭、`--engine-blacklist <path>` 覆盖 | 严格：不含 sink 宿主（JDK/Jakarta/Apache 全包/序列化库/模板引擎/ORM 等） |
+| **向量级** | `assets/blacklist-vector.txt` | `engine/vectors.py` 加载每个向量 YAML 时自动合并为 base；可在 YAML 用 `replace_base_exclude: true` 完全替换 | 宽松：包含引擎级 + 框架/SDK/驱动，sink 由向量 YAML 独立匹配 |
+
+调优战术与 `replace_base_exclude` 用法详见 `references/TACTICS_LIBRARY.md` § 6。
+
 ## 禁止事项
 - **禁止 AI 重新写 Python/正则/临时脚本**去解析输出、拼 SQL、拼 HTTP URL；只能调用已存在的 `<python> scripts/cli.py <subcommand>`
 - **禁止手写 curl/HTTP 调用**：本技能不使用 HTTP 通道

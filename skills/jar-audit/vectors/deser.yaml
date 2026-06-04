@@ -33,11 +33,145 @@ discovery:
     - {class: "com/thoughtworks/xstream/XStream", method: "fromXML", desc: null, level: high}
 reduce:
   max_candidates: 200
+  # deser 向量需要保留 gadget chain 宿主库的可见性，
+  # 使用 replace_base_exclude 完全替换 base 黑名单，
+  # 仅排除 JDK/Spring/日志/测试/字节码 等无关包。
+  replace_base_exclude: true
   exclude_class_prefixes:
+    # JDK / 运行时
     - "java/"
     - "javax/"
+    - "jakarta/"
+    - "jdk/"
+    - "sun/"
+    - "com/sun/"
+    - "sunw/"
+    - "org/w3c/"
+    - "org/xml/"
+    - "org/ietf/"
+    - "org/jcp/"
+    # Spring（框架自身不含 gadget）
     - "org/springframework/"
-    - "org/apache/"
+    - "io/spring/"
+    # 日志
+    - "org/slf4j/"
+    - "ch/qos/logback/"
+    - "org/apache/logging/"
+    - "org/apache/log4j/"
+    - "org/jboss/logging/"
+    # 测试
+    - "org/junit/"
+    - "org/mockito/"
+    - "org/hamcrest/"
+    - "org/assertj/"
+    - "org/testng/"
+    - "io/cucumber/"
+    - "org/jacoco/"
+    # 字节码/代码生成
+    - "org/projectlombok/"
+    - "org/mapstruct/"
+    - "org/javassist/"
+    - "org/ow2/"
+    - "org/aspectj/"
+    - "net/sf/cglib/"
+    - "net/bytebuddy/"
+    - "org/objenesis/"
+    # 监控
+    - "io/micrometer/"
+    - "io/opentelemetry/"
+    - "io/prometheus/"
+    # 注解/文档
+    - "org/jetbrains/"
+    - "org/intellij/"
+    - "io/swagger/"
+    - "io/springfox/"
+    - "org/springdoc/"
+    # Kotlin/Scala/Groovy 运行时
+    - "kotlin/"
+    - "kotlinx/"
+    - "scala/"
+    - "groovy/"
+    # 工具类
+    - "info/picocli/"
+    - "org/antlr/"
+    - "com/typesafe/"
+    # 调度/时间
+    - "org/quartz/"
+    - "org/joda/"
+    # ORM/数据库驱动（SQL 相关，非 deser gadget）
+    - "org/hibernate/"
+    - "org/mybatis/"
+    - "org/postgresql/"
+    - "com/mysql/"
+    - "com/microsoft/sqlserver/"
+    - "oracle/jdbc/"
+    - "com/zaxxer/"
+    - "com/mchange/"
+    - "org/jooq/"
+    - "org/flywaydb/"
+    - "org/liquibase/"
+    - "com/alibaba/druid/"
+    # Google（Guava/Gson 等一般不含 deser gadget）
+    - "com/google/"
+    # Web 服务器
+    - "org/eclipse/jetty/"
+    - "io/undertow/"
+    - "org/glassfish/"
+    # 网络/RPC
+    - "io/netty/"
+    - "io/grpc/"
+    - "io/vertx/"
+    - "com/squareup/"
+    - "okhttp3/"
+    - "okhttp/"
+    # NoSQL/缓存/搜索
+    - "com/mongodb/"
+    - "org/mongodb/"
+    - "redis/clients/"
+    - "io/lettuce/"
+    - "org/redisson/"
+    - "org/elasticsearch/"
+    - "com/hazelcast/"
+    - "com/github/ben-manes/caffeine/"
+    - "org/ehcache/"
+    # 消息/响应式
+    - "com/rabbitmq/"
+    - "io/reactivex/"
+    - "io/projectreactor/"
+    - "org/reactivestreams/"
+    # 加密/安全
+    - "org/bouncycastle/"
+    - "com/nimbusds/"
+    - "org/keycloak/"
+    - "io/jsonwebtoken/"
+    # 云 SDK
+    - "com/amazonaws/"
+    - "software/amazon/"
+    - "com/azure/"
+    - "com/alibaba/cloud/"
+    # 模板引擎
+    - "org/thymeleaf/"
+    # 其他
+    - "org/osgi/"
+    - "org/beanshell/"
+    - "netscape/"
+    - "mozilla/"
+    - "weblogic/"
+    - "play/"
+    - "com/vaadin/"
+    - "org/codehaus/"
+    - "org/jsoup/"
+    #
+    # ===== 故意不排除（gadget chain 宿主）=====
+    # org/apache/                          ← commons-collections/beanutils gadget
+    # com/alibaba/fastjson/                ← Fastjson gadget（AutoType/parseObject sink）
+    # com/fasterxml/                       ← Jackson polymorphic deserialization gadget
+    # com/thoughtworks/xstream/            ← XStream gadget
+    # com/caucho/                          ← Hessian gadget
+    # com/esotericsoftware/                ← Kryo gadget
+    # org/yaml/snakeyaml/                  ← SnakeYAML gadget（Yaml.load sink）
+    # org/freemarker/                      ← Freemarker SSTI 也有 deser 角度
+    # org/apache/velocity/                 ← Velocity SSTI 也有 deser 角度
   prefer_app_prefix: true
 reachability:
   max_depth: 12
@@ -47,5 +181,3 @@ evidence:
   window_lines: 25
 batch:
   size: 5
-
-

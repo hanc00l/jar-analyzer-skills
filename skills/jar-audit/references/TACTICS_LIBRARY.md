@@ -112,3 +112,91 @@
 - **RCE**：能用短“无害命令探测”表达就用，否则占位：`cmd=<RCE_PAYLOAD>`
 - **XXE**：能用最小 XML/DOCTYPE 表达就用，否则占位：`xml=<XXE_PAYLOAD>`
 
+## 6) 黑名单调优战术（双层过滤）
+
+### 6.1 双层架构速查
+
+| 层级 | 文件 | 阶段 | 严格度 | 失效后果 |
+|------|------|------|--------|----------|
+| **引擎级** | `assets/blacklist-engine.txt` | `build-db -b` | 严格：排除 sink 宿主会破坏向量 | 类不入库，所有相关 sink 全部失踪 |
+| **向量级** | `assets/blacklist-vector.txt` | reduce 候选 | 宽松：仅过滤调用者，sink 独立匹配 | 候选多/少，不影响 sink 命中 |
+
+**铁律**：
+- 引擎级**绝不**写 `java/`、`javax/`、`jakarta/`、`org/apache/commons/collections/`、`com/alibaba/fastjson/`、`com/fasterxml/jackson/`、`org/yaml/snakeyaml/` 等含 sink 的包
+- 向量级由 `engine/vectors.py` 自动加载，所有 17 个向量共享 base
+
+### 6.2 何时用 `replace_base_exclude`（覆盖 base）
+
+默认每个向量的 `exclude_class_prefixes` 是 **base ∪ extra**（additive）。
+对以下场景需要 **完全替换** base（在向量 YAML 中设 `replace_base_exclude: true`）：
+
+| 场景 | 推荐 base 替换集合 | 原因 |
+|------|--------------------|------|
+| **deser 审计 gadget 链** | 保留 `org/apache/commons/collections/`、`com/alibaba/fastjson/`、`com/fasterxml/jackson/`、`org/yaml/snakeyaml/`、`com/thoughtworks/xstream/`、`com/caucho/` | gadget chain 内部节点必须可见才能追踪 |
+| **ssti 审计模板渲染链** | 保留 `org/freemarker/`、`org/apache/velocity/`、`org/thymeleaf/`、`com/github/jknack/` | 模板引擎内部 helper 可能是 sink 直接调用方 |
+| **xxe 审计第三方解析器** | 保留 `org/dom4j/`、`org/apache/xerces/`、`org/apache/xalan/`、`com/ctc/wstx/`、`org/codehaus/woodstox/` | 第三方 XML 解析器有自己的 parser 实现 |
+| **ssrf 追踪 HttpClient 链** | 保留 `org/apache/http/`、`com/squareup/`、`okhttp3/`、`okhttp/`、`io/netty/` | 应用可能直接使用这些客户端，调用链需穿透 |
+
+### 6.3 `replace_base_exclude` 写法示例
+
+```yaml
+id: deser
+name: Deserialization
+discovery:
+  # ... sinks ...
+reduce:
+  max_candidates: 200
+  # 完全替换 base：保留 gadget 库可见，仅排除 JDK 与明显无关库
+  replace_base_exclude: true
+  exclude_class_prefixes:
+    - "java/"
+    - "javax/"
+    - "jakarta/"
+    - "sun/"
+    - "com/sun/"
+    - "org/springframework/"
+    - "org/slf4j/"
+    - "ch/qos/logback/"
+    - "org/apache/logging/"
+    - "org/junit/"
+    - "org/mockito/"
+    - "kotlin/"
+    - "scala/"
+    # 注意：不排除 fastjson/jackson/snakeyaml/xstream/caucho/commons-collections
+  prefer_app_prefix: true
+```
+
+### 6.4 候选太多/太少时的诊断顺序
+
+**症状 A：某向量候选 = 0，但应用确实有相关代码**
+1. 检查 `runs/<id>/freeze_<vector>.json` 的 `sink_resolution.misses`（sink 定义未匹配到 DB）
+2. 检查目标类是否被引擎级黑名单剔除（查 `jar-analyzer.db` 中 `SELECT COUNT(*) FROM jar_method WHERE class LIKE 'org.apache.commons.collections%'`）
+3. 若是，用 `--no-engine-blacklist` 重跑 `auto-audit`
+
+**症状 B：某向量候选爆炸（>500）**
+1. 检查 `runs/<id>/freeze_<vector>.json` 的 candidates 是否大量来自第三方包
+2. 在向量 YAML 的 `exclude_class_prefixes` 中追加（additive）相应包前缀
+3. 重跑 `freeze --vector <v>` 验证
+
+**症状 C：可达性 0，但候选很多**
+- 与黑名单无关，查 `entry_*` 表是否有 Spring/Servlet 注解
+- 用 `reach --vector <v> --entry-no-auth-hints` 放宽入口
+
+### 6.5 黑名单维护流程
+
+**新增通用排除项**（影响所有向量）：
+1. 编辑 `assets/blacklist-vector.txt`，按类别加在新章节或现有章节
+2. 运行 `python -c "from engine.vectors import load_base_blacklist; print(len(load_base_blacklist()))"` 确认解析无误
+3. 无需重启，下一次 `load_vector` 自动加载
+
+**新增"绝不可能是 sink"的库**（可加入引擎级）：
+1. 评估该库是否含安全敏感方法（反序列化、反射、文件、网络、SQL、表达式求值）
+2. 若纯日志/测试/字节码工具，加入 `assets/blacklist-engine.txt`
+3. 用 `auto-audit --jar <sample.jar>` 跑冒烟，对比启用前后的 DB 体积和 candidates 数量
+
+### 6.6 黑名单与 sink 的解耦关系
+
+- **sink** 由 `vectors/<v>.yaml` 的 `discovery.sinks` 和 `references/dfs-sink.json` 定义
+- **黑名单** 只影响调用者（caller）的过滤，不影响 sink 匹配
+- 因此排除 `com/alibaba/fastjson/` 在向量级是**安全的**（`JSON.parseObject` 仍能被匹配为 sink），但**不安全**在引擎级（fastjson 类不入库 → sink 无法解析 desc/method）
+

@@ -17,11 +17,10 @@ discovery:
     - {class: "javax/naming/ldap/LdapContext", method: "search", desc: null, level: medium}
 reduce:
   max_candidates: 200
-  exclude_class_prefixes:
-    - "java/"
-    - "javax/"
-    - "org/springframework/"
-    - "org/apache/"
+  # exclude_class_prefixes 由 assets/blacklist-vector.txt 自动提供 base
+  # 如需覆盖 base，设置 replace_base_exclude: true 并提供自定义列表
+  # exclude_class_prefixes: []
+  # replace_base_exclude: false
   prefer_app_prefix: true
 reachability:
   max_depth: 12
