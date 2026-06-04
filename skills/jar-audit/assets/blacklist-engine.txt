@@ -1,0 +1,140 @@
+# ============================================================
+# jar-audit 引擎级黑名单（build-db -b 使用）
+#
+# 用途：在构建 SQLite 数据库阶段排除绝不可能是 sink 或
+#       gadget chain 节点的第三方库，减小数据库体积、
+#       加速后续查询，且不破坏任何向量的 sink 匹配。
+#
+# 严格约束（违反会破坏审计）：
+#   - 不包含任何 JDK/Jakarta 包（含 java.lang.Runtime 等 sink）
+#   - 不包含 Apache 全包（org/apache/ 会连带排除 commons-collections
+#     这种 deser 经典 gadget）
+#   - 不包含 fastjson/jackson/snakeyaml/xstream（序列化 sink）
+#   - 不包含模板引擎（SSTI sink）
+#   - 不包含 ORM/数据库驱动（SQL 相关 sink）
+#   - 不包含 XML 解析库（XXE sink）
+#
+# 格式说明（与 ListParser 一致）：
+#   - # // /* 开头为注释
+#   - 内部把 . 转 / ，尾部 * 自动去除
+#   - 尾部 / 表示包前缀匹配（startsWith）
+#   - 无尾部 / 表示精确类名匹配（equals）
+#
+# 调用方式：
+#   python scripts/cli.py build-db --jar <target.jar> \
+#       -b skills/jar-audit/assets/blacklist-engine.txt
+# ============================================================
+
+# ===== 日志框架（无安全 sink，可安全排除） =====
+org/slf4j/
+ch/qos/logback/
+org/apache/logging/
+org/apache/log4j/
+org/jboss/logging/
+org/apache/logging/log4j/
+
+# ===== 测试框架（生产 JAR 不应包含，可安全排除） =====
+org/junit/
+org/mockito/
+org/hamcrest/
+org/assertj/
+org/testcontainers/
+org/seleniumhq/
+org/jacoco/
+org/powermock/
+org/easymock/
+org/jmock/
+org/testng/
+io/cucumber/
+org/awaitility/
+com/github/tomakehurst/
+
+# ===== 字节码/代码生成（无业务逻辑） =====
+org/projectlombok/
+org/mapstruct/
+org/javassist/
+org/ow2/
+org/aspectj/
+org/reflections/
+net/sf/cglib/
+net/bytebuddy/
+org/objenesis/
+
+# ===== 监控/可观测性 =====
+io/micrometer/
+io/opentelemetry/
+io/prometheus/
+org/zipkin/
+io/zipkin/
+brave/
+
+# ===== 注解库（运行时无逻辑） =====
+org/jetbrains/
+org/intellij/
+javax/annotation/
+
+# ===== API 文档（运行时无安全逻辑） =====
+io/swagger/
+io/springfox/
+org/springdoc/
+
+# ===== Kotlin/Scala/Groovy 运行时标准库 =====
+# 注意：业务代码极少直接使用这些标准库作为入口或 sink；
+# 但若目标本身就是 Kotlin/Scala 应用且审计重点在标准库
+# 调用链（如 scala.reflect 反射），应注释对应行。
+kotlin/
+kotlinx/
+scala/
+scalap/
+akka/
+# groovy/  —— 已从引擎级移除：GroovyShell.evaluate() 是 RCE sink
+# org/codehaus/groovy/ —— 同上，已从引擎级移除
+
+# ===== 工具类（CLI、解析器生成等） =====
+info/picocli/
+org/antlr/
+com/typesafe/
+
+# ===== 缓存（Caffeine、Ehcache） =====
+com/github/ben-manes/caffeine/
+org/ehcache/
+
+# ===== 调度器（Quartz 等） =====
+org/quartz/
+
+# ===== 时间库（Joda-Time） =====
+org/joda/
+
+# ===== 消息队列 / 响应式（无安全 sink，纯数据传输） =====
+com/rabbitmq/
+io/reactivex/
+io/projectreactor/
+org/reactivestreams/
+
+# ===== 云服务商 SDK =====
+com/amazonaws/
+software/amazon/
+com/azure/
+com/alibaba/cloud/
+com/alibaba/csp/sentinel/
+com/alibaba/nacos/
+
+# ===== 分布式调度 =====
+com/xxl/job/
+
+# ===== APM / 错误追踪（纯观测，无安全 sink） =====
+io/sentry/
+com/newrelic/
+com/datadoghq/
+io/opentracing/
+
+# ===== 注解/静态分析 =====
+org/checkerframework/
+com/github/spotbugs/
+edu/umd/cs/findbugs/
+
+# ===== 其他安全工具库 =====
+com/fasterxml/uuid/
+com/beust/jcommander/
+org/jline/
+com/carrotsearch/hppc/

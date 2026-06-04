@@ -46,7 +46,7 @@ jar-analyzer-skills/
 |------|------|
 | `session.py` | Run 会话管理（init、状态持久化） |
 | `db.py` | SQLite 数据库连接与查询封装 |
-| `vectors.py` | 向量 YAML 加载与解析 |
+| `vectors.py` | 向量 YAML 加载与解析；自动加载 `assets/blacklist-vector.txt` 作为 exclude base |
 | `rulesource.py` | 规则快照（sink 解析、vulnerability.yaml / dfs-sink.json 加载） |
 | `graph_cache.py` | 调用图构建与缓存 |
 | `reachability.py` | 可达性分析（entry → candidate 最短链） |
@@ -106,6 +106,38 @@ init [--jar <target.jar>]  →  build-db  →  profile  →  graph
 3. **Report**：报告只读 artifacts 编译；`--strict` 未完成 coverage 直接 fail
 4. **禁止**：AI 重新写脚本/正则/curl；只能用已有的 `scripts/cli.py` 子命令
 5. **禁止**：猜路径/扫描 /tmp；取证用 `evidence --decompile`（自动反编译+切片）
+
+## 黑名单架构（双层过滤）
+
+| 层级 | 文件 | 规则数 | 用法 | 严格度 |
+|------|------|--------|------|--------|
+| **引擎级** | `assets/blacklist-engine.txt` | ~75 | `build-db -b` 传入；排除的类不入 SQLite，sink 也会丢失 | 严格：不含 JDK/Apache 全包/序列化库/模板引擎/ORM/Groovy 等 sink 宿主 |
+| **向量级** | `assets/blacklist-vector.txt` | ~165 | `engine/vectors.py` 加载每个向量 YAML 时自动合并为 base | 宽松：包含引擎级 + 框架/SDK/驱动，sink 由向量 YAML 独立匹配 |
+
+**引擎级覆盖范围（10 大类）**：日志、测试、字节码/代码生成、监控/可观测性、注解/静态分析、API 文档、Kotlin/Scala 运行时、工具类/CLI、缓存/调度、云 SDK/消息队列/APM
+
+> ⚠️ **引擎级不包含 Groovy**：`groovy/` 和 `org/codehaus/groovy/` 已从引擎级移除，仅保留在向量级。原因：`GroovyShell.evaluate()`、`groovy.util.Eval` 是直接的 RCE sink，若在 `build-db` 阶段剔除将导致基于 Groovy 的代码注入漏洞（如 Jenkins/Spring Cloud Gateway 场景）无法被发现。
+
+**向量级合并语义**：
+- 默认：`base ∪ vector.exclude_class_prefixes`（向量可在 base 上追加）
+- 向量 YAML 中设 `reduce.replace_base_exclude: true` 可完全替换 base（用于 deser/ssti/xxe 等需保留 gadget/sink 库内部调用链的场景）
+
+**典型调用**：
+
+```bash
+# 引擎级：在 build-db 时减小数据库体积（可选）
+python scripts/cli.py build-db --jar <target.jar> \
+    -b skills/jar-audit/assets/blacklist-engine.txt
+
+# 向量级：自动生效，无需显式调用
+python scripts/cli.py auto-audit --jar <target.jar>
+```
+
+**维护原则**：
+- 新增通用第三方库排除项 → 编辑 `blacklist-vector.txt`
+- 新增"绝不可能是 sink"的库（如新的字节码/日志框架）→ 同时编辑 `blacklist-engine.txt`（需验证无安全敏感方法）
+- 单个向量特殊保留某些库（如 deser 保留 commons-collections gadget）→ 在向量 YAML 用 `replace_base_exclude` 覆盖
+- 引擎级新增前必须确认该库不包含 `exec/eval/parse/readObject/loadClass` 等方法
 
 ## 测试命令
 
