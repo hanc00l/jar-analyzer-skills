@@ -1,0 +1,153 @@
+# jar-analyzer-skills
+
+基于 jar-analyzer-engine 的 Claude Code Skill — 对 JAR/WAR 包自动化代码安全审计。**零 MCP、零 GUI 依赖**，内置引擎，CLI 一键完成全流程。
+
+## 本项目
+
+**`skills/jar-audit/`** 是唯一的开发目标，其余目录为参考用的开源代码。
+
+| 目录 | 说明 |
+|------|------|
+| **skills/jar-audit/** | **本项目**：Claude Code 审计 Skill（零 MCP/GUI 依赖） |
+| jar-audit-agent/ | 参考：早期全自动 Agent 原型 |
+| jar-analyzer-engine/ | 参考：引擎源码（ASM → SQLite） |
+| jar-analyzer-claude/ | 参考：Claude Code 插件（/build-db + /do-analyze） |
+| examples/ | 测试用 JAR 样本 |
+
+## skills/jar-audit/ 结构
+
+```
+skills/jar-audit/
+├── SKILL.md                # Skill 定义（状态机、禁止事项、铁律）
+├── engine/                 # Python 审计引擎（16 个模块）
+│   ├── session.py          #   Run 会话管理
+│   ├── db.py               #   SQLite 封装
+│   ├── vectors.py          #   向量 YAML 加载
+│   ├── rulesource.py       #   规则快照与 sink 解析
+│   ├── graph_cache.py      #   调用图构建与缓存
+│   ├── reachability.py     #   可达性分析
+│   ├── evidence.py         #   证据切片 + snippet 存储
+│   ├── slicer.py           #   代码切片引擎
+│   ├── verify.py           #   验证记录（VULN/SAFE/NEEDS_DEEPER）
+│   ├── compiler.py         #   报告编译
+│   ├── decompiler.py       #   engine.jar 反编译封装（文件缓存）
+│   ├── jar_mcp.py          #   MCP 兼容层
+│   └── ...                 #   contracts, ids, sql, errors
+├── scripts/
+│   ├── cli.py              #   CLI 入口 → jaudit.py
+│   └── jaudit.py           #   主逻辑（~70KB）
+├── vectors/                #   17 个漏洞向量 YAML
+│   └── default_queue.yaml  #   默认队列（16 个向量）
+├── schemas/                #   JSON Schema（6 个）
+├── assets/                 #   报告模板、严重性分级
+├── references/             #   数据库文档、战术库
+└── bin/
+    └── jar-analyzer-engine-1.2.0.jar  # 内置引擎（21MB）
+```
+
+## 环境要求
+
+| 依赖 | 版本 | 用途 |
+|------|------|------|
+| Java | 8+ | 运行内置 engine.jar |
+| Python | 3+ | 运行审计 CLI（PyYAML + Jinja2） |
+
+**无需 jar-analyzer GUI、无需 MCP 服务。**
+
+## 快速开始
+
+### 安装依赖
+
+```bash
+pip install -r skills/jar-audit/scripts/requirements.txt
+```
+
+### 一键审计
+
+**claude code**
+
+```
+使用 jar-audit skill 对 `examples/vuln-springboot2-3.0.3.jar` 进行代码审计并生成完整的报告。
+```
+
+**手动测试**
+
+```bash
+cd skills/jar-audit
+python scripts/cli.py auto-audit --jar /path/to/target.jar
+```
+
+自动完成：构建数据库 → 初始化 → 分析特征 → 构建调用图 → 对 16 个向量执行 freeze → reach → next。
+
+### VERIFY LOOP
+
+Phase 1 完成后，对每个向量的每个 batch 循环：
+
+```bash
+# 取证（自动反编译 + 切片 + 落盘证据）
+python scripts/cli.py evidence --decompile --vector <v> \
+  --candidate-id <CID> --batch-id <BID> --auto-fallback --run <ID>
+
+# 提交判定
+python scripts/cli.py submit --vector <v> \
+  --candidate-id <CID> --batch-id <BID> \
+  --status VULN|SAFE|NEEDS_DEEPER --reasoning "..." --run <ID>
+
+# 取下一批
+python scripts/cli.py next --vector <v> --limit 5 --run <ID>
+```
+
+### 生成报告
+
+```bash
+python scripts/cli.py report --run <ID>
+# 严格模式（覆盖率未完成直接 fail）
+python scripts/cli.py report --strict --run <ID>
+```
+
+## 审计流水线
+
+```
+auto-audit --jar <target>
+    │
+    ├─ build-db（调用内置 engine.jar → SQLite）
+    ├─ init（创建 run 会话）
+    ├─ profile（分析应用特征）
+    ├─ graph（构建调用图）
+    └─ 逐向量: freeze → reach → next
+           │
+           └─ VERIFY LOOP（重复直到候选处理完毕）
+               evidence --decompile → submit → next
+
+→ report
+```
+
+## 审计向量
+
+17 个漏洞类别：
+
+`rce` `sqli` `xss` `ssrf` `deser` `xxe` `ssti` `lfi` `jndi` `file` `reflect` `expr` `redirect` `traversal` `log` `view` `auth`
+
+默认队列（16 个）配置在 `vectors/default_queue.yaml`。
+
+## 测试命令
+
+使用 jar-audit skill 对 `examples/vuln-springboot2-3.0.3.jar` 进行代码审计并生成完整的报告。
+
+```bash
+cd skills/jar-audit
+python scripts/cli.py auto-audit --jar ../../examples/vuln-springboot2-3.0.3.jar
+```
+
+## 核心铁律
+
+1. **事实即四元组**：节点 = `(jar_id, class, method, desc)`，禁止只用名字 join
+2. **证据必须**：提交判定必须附带 `snippet_ref`、`chain_trace` 或 `sql_proof`
+3. **覆盖率强制**：`report --strict` 在覆盖率未完成时直接 fail
+4. **禁止自写脚本**：只允许调用 `scripts/cli.py` 的子命令
+
+## 参考与致谢
+
+- [jar-analyzer-engine](https://github.com/jar-analyzer/jar-analyzer-engine) — Java 字节码分析引擎（ASM → SQLite），MIT 许可证，作者 [4ra1n](https://github.com/4ra1n)
+- [jar-analyzer-claude](https://github.com/jar-analyzer/jar-analyzer-claude) — Claude Code 插件（/build-db + /do-analyze），作者 [4ra1n](https://github.com/4ra1n)
+- [jar-audit-agent](https://github.com/jar-analyzer/jar-analyzer/tree/master/skills) — 全自动审计 Agent 原型，本项目在其基础上演进

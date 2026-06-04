@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.sqlite
+*.sqlite3
+logs/
+.venv/
+
+# 运行时产物
+skills/jar-audit/jar-analyzer-temp/
+skills/jar-audit/runs/
+
+# 参考项目（开源代码）
+jar-audit-agent/
+jar-analyzer-engine/
+jar-analyzer-claude/
