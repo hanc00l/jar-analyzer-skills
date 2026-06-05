@@ -8,7 +8,7 @@
 
 ```
 jar-analyzer-skills/
-├── skills/jar-audit/           # ★ 本项目：Claude Code 审计 Skill
+├── skills/jar-audit/           # ★ 核心 Skill：自动化代码安全审计
 │   ├── SKILL.md                #   Skill 定义（状态机、禁止事项、铁律）
 │   ├── engine/                 #   Python 审计引擎（16 个模块）
 │   ├── scripts/                #   CLI 入口（cli.py → jaudit.py）
@@ -17,6 +17,11 @@ jar-analyzer-skills/
 │   ├── assets/                 #   报告模板、严重性分级、覆盖率徽章
 │   ├── references/             #   数据库文档、战术库
 │   └── bin/                    #   内置 jar-analyzer-engine-1.2.0.jar
+├── skills/jar-decompile/       # ★ 辅助 Skill：JAR 反编译 + 黑名单过滤
+│   ├── SKILL.md                #   Skill 定义
+│   ├── scripts/decompile.py    #   核心反编译脚本（~970 行）
+│   ├── assets/                 #   JAR 文件名黑名单（208 条规则）
+│   └── bin/                    #   cfr-0.152.jar + fernflower.jar
 ├── jar-audit-agent/            # 参考：早期全自动 Agent 原型（gitignore 排除）
 ├── jar-analyzer-engine/        # 参考：引擎源码（gitignore 排除）
 ├── jar-analyzer-claude/        # 参考：Claude Code 插件（gitignore 排除）
@@ -61,6 +66,51 @@ jar-analyzer-skills/
 | `jar_mcp.py` | MCP 兼容层（保留用于可选取证） |
 | `errors.py` | 自定义错误类型 |
 
+## skills/jar-decompile/ 目录详解
+
+| 目录/文件 | 用途 |
+|-----------|------|
+| `SKILL.md` | Skill 元数据 + 操作说明 |
+| `scripts/decompile.py` | 核心反编译脚本（CFR/fernflower + 双层黑名单 + 逐 JAR 并行） |
+| `assets/jar-filename-blacklist.txt` | JAR 文件名前缀黑名单（208 条规则，快速预过滤） |
+| `bin/cfr-0.152.jar` | CFR 反编译器（JDK 6+，默认） |
+| `bin/fernflower.jar` | fernflower 反编译器（JDK 21+，可选） |
+
+### 运行要求
+
+| 依赖 | 版本 | 用途 |
+|------|------|------|
+| Java | 8+ | 运行 CFR 反编译器（默认） |
+| JDK | 21+ | fernflower 备选反编译器（可选） |
+| Python | 3+ | 运行反编译脚本 |
+
+### 使用示例
+
+```bash
+cd skills/jar-decompile
+python scripts/decompile.py --jar /path/to/target.jar
+# 指定反编译器
+python scripts/decompile.py --jar target.jar --decompiler fernflower --java-home /usr/lib/jvm/java-21-openjdk-amd64
+```
+
+### 处理流程
+
+```
+1. 单次扫描 JAR → 统计 class + 发现嵌套 JAR + 文件名预过滤
+2. 反编译外层 JAR → CFR/fernflower
+3. 逐 JAR 并行反编译嵌套业务 JAR（ThreadPoolExecutor + 单 JAR 超时 180s）
+4. 黑名单过滤 → 删除第三方包输出目录（类路径级别）
+5. 提取配置文件（.yml/.xml/.properties）
+6. 输出统计摘要
+```
+
+### 铁律
+
+1. **禁止**：AI 重新写脚本；只能用已有的 `scripts/decompile.py`
+2. **禁止**：修改原始 JAR/WAR 文件
+3. **禁止**：在系统目录创建输出
+4. **反编译失败单个类不阻塞整体流程**
+
 ## 运行要求
 
 | 依赖 | 版本 | 用途 |
@@ -95,7 +145,7 @@ init [--jar <target.jar>]  →  build-db  →  profile  →  graph
 
 21 个漏洞向量定义（`vectors/` 目录）：
 
-`rce` `sqli` `xss` `ssrf` `deser` `xxe` `ssti` `lfi` `jndi` `file` `reflect` `expr` `redirect` `traversal` `log` `view` `auth`
+`rce` `sqli` `xss` `ssrf` `deser` `xxe` `ssti` `lfi` `jndi` `file` `reflect` `expr` `redirect` `traversal` `log` `view` `auth` `crypto` `noauth` `info-leak` `config-audit`
 
 默认执行队列（20 个）定义在 `vectors/default_queue.yaml`（不含 `traversal`）。
 

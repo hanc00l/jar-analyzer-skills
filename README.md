@@ -4,11 +4,12 @@
 
 ## 本项目
 
-**`skills/jar-audit/`** 是唯一的开发目标，其余目录为参考用的开源代码。
+**`skills/jar-audit/`** 和 **`skills/jar-decompile/`** 是本项目的两个核心 Skill。
 
 | 目录 | 说明 |
 |------|------|
-| **skills/jar-audit/** | **本项目**：Claude Code 审计 Skill（零 MCP/GUI 依赖） |
+| **skills/jar-audit/** | **核心 Skill**：引擎驱动自动化审计（21 向量 + 调用图可达性） |
+| **skills/jar-decompile/** | **辅助 Skill**：JAR 反编译 + 黑名单过滤 → 纯净业务源码 |
 | jar-audit-agent/ | 参考：早期全自动 Agent 原型 |
 | jar-analyzer-engine/ | 参考：引擎源码（ASM → SQLite） |
 | jar-analyzer-claude/ | 参考：Claude Code 插件（/build-db + /do-analyze） |
@@ -37,7 +38,7 @@ skills/jar-audit/
 │   ├── cli.py              #   CLI 入口 → jaudit.py
 │   └── jaudit.py           #   主逻辑（~70KB）
 ├── vectors/                #   17 个漏洞向量 YAML
-│   └── default_queue.yaml  #   默认队列（16 个向量）
+│   └── default_queue.yaml  #   默认队列（20 个向量）
 ├── schemas/                #   JSON Schema（6 个）
 ├── assets/                 #   报告模板、严重性分级
 ├── references/             #   数据库文档、战术库
@@ -77,7 +78,7 @@ cd skills/jar-audit
 python scripts/cli.py auto-audit --jar /path/to/target.jar
 ```
 
-自动完成：构建数据库 → 初始化 → 分析特征 → 构建调用图 → 对 16 个向量执行 freeze → reach → next。
+自动完成：构建数据库 → 初始化 → 分析特征 → 构建调用图 → 对 20 个向量执行 freeze → reach → next。
 
 ### VERIFY LOOP
 
@@ -124,11 +125,15 @@ auto-audit --jar <target>
 
 ## 审计向量
 
-17 个漏洞类别：
+21 个漏洞向量（`vectors/` 目录）：
 
-`rce` `sqli` `xss` `ssrf` `deser` `xxe` `ssti` `lfi` `jndi` `file` `reflect` `expr` `redirect` `traversal` `log` `view` `auth`
+| 模式 | 向量 |
+|------|------|
+| sink 可达性 | `rce` `sqli` `xss` `ssrf` `deser` `xxe` `ssti` `lfi` `jndi` `file` `reflect` `expr` `redirect` `traversal` `log` `view` `auth` `crypto` `info-leak` |
+| absence 检测 | `noauth`（无认证端点） |
+| config 扫描 | `config-audit`（不安全配置/硬编码凭据） |
 
-默认队列（16 个）配置在 `vectors/default_queue.yaml`。
+默认队列（20 个）配置在 `vectors/default_queue.yaml`（不含 `traversal`）。
 
 ## 黑名单架构（双层过滤）
 
