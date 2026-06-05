@@ -143,9 +143,13 @@ init [--jar <target.jar>]  →  build-db  →  profile  →  graph
 
 ## 审计向量
 
-21 个漏洞向量定义（`vectors/` 目录）：
+21 个漏洞向量（`vectors/` 目录）：
 
-`rce` `sqli` `xss` `ssrf` `deser` `xxe` `ssti` `lfi` `jndi` `file` `reflect` `expr` `redirect` `traversal` `log` `view` `auth` `crypto` `noauth` `info-leak` `config-audit`
+| 模式 | 向量 | 说明 |
+|------|------|------|
+| sink | `rce` `sqli` `xss` `ssrf` `deser` `xxe` `ssti` `lfi` `jndi` `file` `reflect` `expr` `redirect` `traversal` `log` `view` `auth` `crypto` `info-leak` | 基于 sink 可达性分析 |
+| absence | `noauth` | 检测无认证注解的端点 |
+| config | `config-audit` | 扫描配置文件不安全配置和硬编码凭据 |
 
 默认执行队列（20 个）定义在 `vectors/default_queue.yaml`（不含 `traversal`）。
 
@@ -191,11 +195,25 @@ python scripts/cli.py auto-audit --jar <target.jar>
 
 ## 测试命令
 
-使用 jar-audit skill 对 `examples/vuln-springboot2-3.0.3.jar` 进行代码审计并生成完整的报告：
+### jar-audit
 
 ```bash
 cd skills/jar-audit
 python scripts/cli.py auto-audit --jar ../../examples/vuln-springboot2-3.0.3.jar
+```
+
+### jar-decompile
+
+```bash
+cd skills/jar-decompile
+python scripts/decompile.py --jar ../../examples/vuln-springboot2-3.0.3.jar --output ./test-output
+```
+
+### 全部单元测试
+
+```bash
+cd skills/jar-audit
+python -m pytest tests/ -v        # 57 个测试（41 unit + 16 pipeline）
 ```
 
 ## 重要

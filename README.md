@@ -46,6 +46,33 @@ skills/jar-audit/
     └── jar-analyzer-engine-1.2.0.jar  # 内置引擎（21MB）
 ```
 
+## skills/jar-decompile/ 结构
+
+```
+skills/jar-decompile/
+├── SKILL.md                  # Skill 定义
+├── README.md                 # 使用说明
+├── scripts/
+│   └── decompile.py          # 核心脚本（~970 行）
+├── assets/
+│   └── jar-filename-blacklist.txt  # JAR 文件名黑名单（208 条前缀）
+└── bin/
+    ├── cfr-0.152.jar         # CFR 反编译器（JDK 6+，默认）
+    └── fernflower.jar        # fernflower 反编译器（JDK 21+）
+```
+
+### jar-decompile 快速开始
+
+```bash
+cd skills/jar-decompile
+# 默认 CFR 反编译
+python scripts/decompile.py --jar /path/to/target.jar
+# fernflower 备选（需 JDK 21+）
+python scripts/decompile.py --jar target.jar --decompiler fernflower --java-home /usr/lib/jvm/java-21-openjdk-amd64
+```
+
+选项：`--output`（输出目录）、`--blacklist`（黑名单文件）、`--decompiler cfr|fernflower`、`--java-home`、`--keep-all`、`--sequential`
+
 ## 环境要求
 
 | 依赖 | 版本 | 用途 |
@@ -54,6 +81,11 @@ skills/jar-audit/
 | Python | 3+ | 运行审计 CLI（PyYAML + Jinja2） |
 
 **无需 jar-analyzer GUI、无需 MCP 服务。**
+
+| jar-decompile | Java 8+ | 运行 CFR（默认） |
+| jar-decompile | JDK 21+ | fernflower 备选（可选） |
+
+> **CFR 是 jar-decompile 的默认反编译器**：对比测试显示 CFR 产出比 fernflower 完整 10.5%，速度快 35%。fernflower 通过 `--decompiler fernflower` 显式启用。
 
 ## 快速开始
 
@@ -153,6 +185,13 @@ auto-audit --jar <target>
 ```bash
 cd skills/jar-audit
 python scripts/cli.py auto-audit --jar ../../examples/vuln-springboot2-3.0.3.jar
+```
+
+### jar-decompile 测试
+
+```bash
+cd skills/jar-decompile
+python scripts/decompile.py --jar ../../examples/vuln-springboot2-3.0.3.jar --output ./test-output
 ```
 
 ## 核心铁律
