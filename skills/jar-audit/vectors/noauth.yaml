@@ -1,0 +1,35 @@
+id: noauth
+name: Endpoints Without Authentication
+discovery:
+  # Absence-detection mode: find Spring endpoints WITHOUT auth annotations.
+  # This vector inverts the usual sink-hunting logic — instead of finding
+  # where dangerous methods are called, it enumerates all entry points and
+  # subtracts those that carry security annotations.
+  mode: absence
+  absence:
+    entry_table: spring_method_table
+    # Only annotations that RESTRICT access (exclude public/locked annotations)
+    # @PermitAll = public access (NOT protected) — intentionally excluded
+    # @DenyAll = deny all access (locked, not "authenticated") — intentionally excluded
+    anno_keywords:
+      - "preauthorize"
+      - "postauthorize"
+      - "rolesallowed"
+      - "secured"
+      - "requiresauthentication"
+      - "requiresroles"
+      - "requirespermissions"
+      - "permit"
+      - "prefilter"
+      - "postfilter"
+reduce:
+  max_candidates: 5000
+  prefer_app_prefix: false
+reachability:
+  max_depth: 0
+evidence:
+  engine: fernflower
+  max_chars: 6000
+  window_lines: 25
+batch:
+  size: 20

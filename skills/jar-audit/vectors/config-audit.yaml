@@ -1,0 +1,43 @@
+id: config-audit
+name: Security Configuration Audit
+# New 'config' mode: scans configuration files extracted from the JAR
+# for insecure patterns (hardcoded credentials, TLS bypass, actuator exposure).
+# Does NOT use method_call_table — operates on config file content directly.
+discovery:
+  mode: config
+  config_checks:
+    # --- Credential / Secret Exposure ---
+    - {name: "hardcoded_sm2_private_key", pattern: "privateKey\\s*:\\s*[0-9a-fA-F]{64}", severity: "critical"}
+    - {name: "hardcoded_sm4_key", pattern: "key\\s*:\\s*[0-9a-fA-F]{32}", severity: "critical"}
+    - {name: "hardcoded_db_password", pattern: "password\\s*:\\s*\\S+", severity: "high"}
+    - {name: "hardcoded_api_secret", pattern: "(appSecret|secretKey|accessKey|authToken)\\s*[:=]\\s*[\"']?\\w{8,}", severity: "critical"}
+    # --- TLS / SSL Configuration ---
+    - {name: "tls_validation_disabled", pattern: "(TrustStrategy|NoopHostnameVerifier|trustAllCertificates|disableSslVerification)", severity: "critical"}
+    # --- Actuator / Monitoring ---
+    - {name: "actuator_all_exposed", pattern: "include\\s*:\\s*[\"']?\\*[\"']?", severity: "high"}
+    - {name: "actuator_show_details", pattern: "show-details\\s*:\\s*always", severity: "medium"}
+    # --- Database Configuration ---
+    - {name: "allow_multi_queries", pattern: "allowMultiQueries\\s*=\\s*true", severity: "high"}
+    - {name: "database_root_user", pattern: "username\\s*:\\s*root", severity: "high"}
+    # --- Swagger / API Documentation ---
+    - {name: "swagger_enabled", pattern: "@EnableSwagger2|Docket\\s*\\(", severity: "medium"}
+    # --- Debug / Logging ---
+    - {name: "debug_logging", pattern: "com\\.\\S+\\s*:\\s*DEBUG", severity: "medium"}
+    - {name: "mybatis_stdout_logging", pattern: "org\\.apache\\.ibatis\\.logging\\.stdout\\.StdOutImpl", severity: "medium"}
+    # --- Security Features ---
+    - {name: "csrf_disabled", pattern: "csrf\\s*\\(\\)\\s*\\.\\s*disable\\s*\\(\\)", severity: "high"}
+    - {name: "cors_allow_all", pattern: "allowedOrigins\\s*\\(\\s*[\"']?\\*[\"']?\\s*\\)", severity: "medium"}
+    # --- Hardcoded Key Material ---
+    - {name: "rsa_private_key", pattern: "MIIC[0-9A-Za-z+/=]{40,}", severity: "critical"}
+    - {name: "des_key", pattern: "(DESKeySpec|DES\\s*=|DES/CBC)", severity: "high"}
+reduce:
+  max_candidates: 200
+  prefer_app_prefix: true
+reachability:
+  max_depth: 1
+evidence:
+  engine: fernflower
+  max_chars: 6000
+  window_lines: 25
+batch:
+  size: 10

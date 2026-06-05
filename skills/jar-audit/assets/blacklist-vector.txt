@@ -358,3 +358,51 @@ org/springside/              # SpringSide（Spring 扩展/示例框架）
 cn/hutool/                    # Hutool 5.x 旧包名（新包名 org/dromara/hutool/ 已覆盖）
 org/dromara/                 # Dromara 社区（Hutool/Sa-Token 等常见国产组件）
 com/xiaoleilu/hutool/        # Hutool 早期包名
+
+# ============================================================
+# 二十、办公文档/商业库（aspose/docx4j 等密闭/混淆库）
+# ============================================================
+com/aspose/
+asposewobfuscated/
+org/docx4j/
+org/xlsx4j/
+org/pptx4j/
+org/plutext/
+org/glox4j/
+org/opendope/
+net/arnx/wmf2svg/
+
+# ============================================================
+# 二十一、事件总线/工具/杂项
+# ============================================================
+net/engio/mbassy/
+org/LatencyUtils/
+org/merlin/io/
+com/topologi/diffx/
+com/ziyao/ideal/
+com/a3test/
+com/thedeanda/lorem/
+com/alibaba/ttl/
+com/alibaba/ons/
+springfox/
+zipkin2/
+org/docx4j/org/apache/
+org/xlsx4j/org/apache/
+library/bouncycastle/
+library/org/bouncycastle/
+
+# ============================================================
+# 二十二、XML/JSON/表达式/字节码工具库
+# ============================================================
+nu/xom/
+net/sf/json/
+net/sf/ezmorph/
+com/graphbuilder/
+org/jasig/
+org/jvnet/
+org/objectweb/
+cn/afterturn/
+aj/
+net/sf/jsqlparser/
+test/org/
+module-info

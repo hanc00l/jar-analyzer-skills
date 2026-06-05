@@ -126,3 +126,16 @@ Phase 1 完成后，对每个向量的每个 batch：
 ### 停止条件
 - 全部向量的所有候选都已提交为 final（VULN/SAFE）
 - 或已标记为 NEEDS_DEEPER 并在 reasoning 中写明阻断原因
+
+## 审计向量
+
+21 个漏洞向量（`vectors/` 目录）：
+
+| 模式 | 向量 | 说明 |
+|------|------|------|
+| sink | `rce` `sqli` `xss` `ssrf` `deser` `xxe` `ssti` `lfi` `jndi` `file` `reflect` `expr` `redirect` `traversal` `log` `view` `auth` `crypto` | 基于 sink 可达性分析 |
+| absence | `noauth` | 检测无认证注解的端点 |
+| config | `config-audit` | 扫描配置文件不安全配置和硬编码凭据 |
+| sink | `info-leak` | 检测 printStackTrace / System.out 等信息泄露 |
+
+默认执行队列（20 个）定义在 `vectors/default_queue.yaml`（不含 `traversal`）。

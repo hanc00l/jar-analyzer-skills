@@ -1,6 +1,22 @@
 id: xxe
 name: XXE
 discovery:
+  sinks:
+    # XML parsers with potential XXE
+    - {class: "javax/xml/parsers/DocumentBuilderFactory", method: "newDocumentBuilder", desc: null, level: high}
+    - {class: "javax/xml/parsers/SAXParserFactory", method: "newSAXParser", desc: null, level: high}
+    - {class: "javax/xml/parsers/SAXParser", method: "parse", desc: null, level: high}
+    - {class: "org/xml/sax/XMLReader", method: "parse", desc: null, level: high}
+    - {class: "javax/xml/transform/TransformerFactory", method: "newTransformer", desc: null, level: medium}
+    - {class: "javax/xml/transform/TransformerFactory", method: "newTemplates", desc: null, level: medium}
+    # Schema validators
+    - {class: "javax/xml/validation/SchemaFactory", method: "newSchema", desc: null, level: medium}
+    # DOM4J
+    - {class: "org/dom4j/io/SAXReader", method: "read", desc: null, level: high}
+    # JDOM
+    - {class: "org/jdom2/input/SAXBuilder", method: "build", desc: null, level: high}
+    # StAX
+    - {class: "javax/xml/stream/XMLInputFactory", method: "createXMLStreamReader", desc: null, level: medium}
   rule_sources:
     vulnerability_keys:
       - "XXE(all)"

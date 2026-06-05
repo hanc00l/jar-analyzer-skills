@@ -1,0 +1,28 @@
+id: crypto
+name: Weak Cryptography
+discovery:
+  mode: sink
+  sinks:
+    # javax.crypto.Cipher.getInstance — detect ECB/DES weak algorithms
+    - {class: "javax/crypto/Cipher", method: "getInstance", desc: null, level: high}
+    # java.security.MessageDigest.getInstance — detect MD5/SHA1
+    - {class: "java/security/MessageDigest", method: "getInstance", desc: null, level: medium}
+    # java.security.Signature.getInstance — detect MD5withRSA
+    - {class: "java/security/Signature", method: "getInstance", desc: null, level: medium}
+    # javax.crypto.spec.IvParameterSpec — detect Key=IV misuse
+    - {class: "javax/crypto/spec/IvParameterSpec", method: "<init>", desc: null, level: medium}
+    # javax.crypto.KeyGenerator.getInstance — detect weak key lengths
+    - {class: "javax/crypto/KeyGenerator", method: "getInstance", desc: null, level: low}
+    # javax.crypto.spec.SecretKeySpec — hardcoded key material
+    - {class: "javax/crypto/spec/SecretKeySpec", method: "<init>", desc: null, level: medium}
+reduce:
+  max_candidates: 100
+  prefer_app_prefix: true
+reachability:
+  max_depth: 8
+evidence:
+  engine: fernflower
+  max_chars: 6000
+  window_lines: 25
+batch:
+  size: 5

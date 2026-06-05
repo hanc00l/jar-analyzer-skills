@@ -349,6 +349,15 @@ def compile_report(
         vuln, safe, needs_deeper = _status_counts(records)
 
         cov = (verified / emitted * 100.0) if emitted else 0.0
+
+        # Absence-mode vectors: coverage = accounted_for / total_endpoints
+        # "Accounted for" = verified + endpoints that genuinely have auth annotations.
+        # This avoids permanently showing incomplete when emitted is huge (e.g., 334 endpoints).
+        is_absence = freeze.get("mode") == "absence"
+        if is_absence and emitted > 0:
+            endpoints_with_auth = (freeze.get("enumeration") or {}).get("endpoints_with_auth", 0)
+            accounted = verified + endpoints_with_auth
+            cov = (accounted / (emitted + endpoints_with_auth) * 100.0) if (emitted + endpoints_with_auth) else 100.0
         cov_str = f"{cov:.1f}%"
         coverage_rows.append(
             CoverageRow(

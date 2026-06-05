@@ -2,6 +2,15 @@ id: auth
 name: Authorization Bypass
 discovery:
   # uses jar-analyzer extension hook (UserCustom4)
+  sinks:
+    # Permission / role check methods (presence indicates auth logic exists — look for bypasses)
+    - {class: "org/apache/shiro/subject/Subject", method: "isPermitted", desc: null, level: low}
+    - {class: "org/apache/shiro/subject/Subject", method: "hasRole", desc: null, level: low}
+    - {class: "org/apache/shiro/subject/Subject", method: "isAuthenticated", desc: null, level: low}
+    - {class: "org/springframework/security/core/Authentication", method: "isAuthenticated", desc: null, level: low}
+    - {class: "org/springframework/security/core/context/SecurityContextHolder", method: "getContext", desc: null, level: low}
+    - {class: "javax/servlet/http/HttpServletRequest", method: "getUserPrincipal", desc: null, level: low}
+    - {class: "javax/servlet/http/HttpServletRequest", method: "isUserInRole", desc: null, level: low}
   rule_sources:
     vulnerability_keys:
       - "UserCustom4"

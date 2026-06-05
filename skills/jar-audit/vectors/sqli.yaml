@@ -25,6 +25,18 @@ discovery:
     - {class: "java/sql/CallableStatement", method: "execute", desc: null, level: medium}
     - {class: "java/sql/CallableStatement", method: "executeQuery", desc: null, level: medium}
     - {class: "java/sql/CallableStatement", method: "executeUpdate", desc: null, level: medium}
+    # Spring JdbcTemplate
+    - {class: "org/springframework/jdbc/core/JdbcTemplate", method: "query", desc: null, level: medium}
+    - {class: "org/springframework/jdbc/core/JdbcTemplate", method: "update", desc: null, level: medium}
+    - {class: "org/springframework/jdbc/core/JdbcTemplate", method: "execute", desc: null, level: medium}
+    - {class: "org/springframework/jdbc/core/NamedParameterJdbcTemplate", method: "query", desc: null, level: medium}
+    - {class: "org/springframework/jdbc/core/NamedParameterJdbcTemplate", method: "update", desc: null, level: medium}
+    # MyBatis SqlSession
+    - {class: "org/apache/ibatis/session/SqlSession", method: "selectList", desc: null, level: low}
+    - {class: "org/apache/ibatis/session/SqlSession", method: "selectOne", desc: null, level: low}
+    - {class: "org/apache/ibatis/session/SqlSession", method: "insert", desc: null, level: low}
+    - {class: "org/apache/ibatis/session/SqlSession", method: "update", desc: null, level: low}
+    - {class: "org/apache/ibatis/session/SqlSession", method: "delete", desc: null, level: low}
 reduce:
   max_candidates: 200
   # exclude_class_prefixes 由 assets/blacklist-vector.txt 自动提供 base

@@ -15,4 +15,8 @@ vectors:
   - xss
   - redirect
   - log
+  - crypto
   - auth
+  - noauth
+  - info-leak
+  - config-audit

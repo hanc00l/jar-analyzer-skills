@@ -2,6 +2,16 @@ id: redirect
 name: URL Redirect
 discovery:
   # uses jar-analyzer extension hook (UserCustom2)
+  sinks:
+    # Redirect / forward with user-controlled URL
+    - {class: "javax/servlet/http/HttpServletResponse", method: "sendRedirect", desc: null, level: high}
+    - {class: "javax/servlet/RequestDispatcher", method: "forward", desc: null, level: high}
+    - {class: "javax/servlet/RequestDispatcher", method: "include", desc: null, level: medium}
+    - {class: "org/springframework/web/servlet/ModelAndView", method: "setViewName", desc: null, level: medium}
+    - {class: "org/springframework/web/servlet/view/RedirectView", method: "setUrl", desc: null, level: high}
+    # Spring response body redirect patterns
+    - {class: "org/springframework/http/ResponseEntity", method: "location", desc: null, level: medium}
+    - {class: "java/net/URI", method: "create", desc: null, level: low}
   rule_sources:
     vulnerability_keys:
       - "UserCustom2"

@@ -2,11 +2,23 @@ id: log
 name: Log Injection
 discovery:
   # uses jar-analyzer extension hook (UserCustom3)
+  sinks:
+    # Logging frameworks — user input flowing into log messages
+    - {class: "org/slf4j/Logger", method: "info", desc: null, level: low}
+    - {class: "org/slf4j/Logger", method: "debug", desc: null, level: low}
+    - {class: "org/slf4j/Logger", method: "warn", desc: null, level: low}
+    - {class: "org/slf4j/Logger", method: "error", desc: null, level: low}
+    - {class: "org/apache/logging/log4j/Logger", method: "info", desc: null, level: medium}
+    - {class: "org/apache/logging/log4j/Logger", method: "debug", desc: null, level: medium}
+    - {class: "org/apache/logging/log4j/Logger", method: "error", desc: null, level: medium}
+    - {class: "org/apache/log4j/Logger", method: "info", desc: null, level: medium}
+    - {class: "org/apache/log4j/Logger", method: "debug", desc: null, level: medium}
+    - {class: "org/apache/log4j/Logger", method: "error", desc: null, level: medium}
   rule_sources:
     vulnerability_keys:
       - "UserCustom3"
 reduce:
-  max_candidates: 200
+  max_candidates: 50
   # exclude_class_prefixes 由 assets/blacklist-vector.txt 自动提供 base
   # 如需覆盖 base，设置 replace_base_exclude: true 并提供自定义列表
   # exclude_class_prefixes: []

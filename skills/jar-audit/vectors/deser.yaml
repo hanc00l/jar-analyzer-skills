@@ -23,6 +23,12 @@ discovery:
   #补齐：常见重载（desc=null 交给 desc resolution 展开）
   sinks:
     - {class: "java/io/ObjectInputStream", method: "readObject", desc: null, level: high}
+    - {class: "org/yaml/snakeyaml/Yaml", method: "load", desc: null, level: high}
+    - {class: "org/yaml/snakeyaml/Yaml", method: "loadAs", desc: null, level: high}
+    - {class: "com/alibaba/fastjson/JSON", method: "parseObject", desc: null, level: high}
+    - {class: "com/alibaba/fastjson/JSONObject", method: "parseObject", desc: null, level: high}
+    - {class: "com/caucho/hessian/io/HessianInput", method: "readObject", desc: null, level: high}
+    - {class: "com/caucho/hessian/io/Hessian2Input", method: "readObject", desc: null, level: high}
     - {class: "java/io/ObjectInputStream", method: "readUnshared", desc: null, level: high}
     - {class: "java/beans/XMLDecoder", method: "readObject", desc: null, level: high}
     - {class: "org/yaml/snakeyaml/Yaml", method: "load", desc: null, level: high}
@@ -31,6 +37,11 @@ discovery:
     - {class: "com/alibaba/fastjson/JSON", method: "parse", desc: null, level: high}
     - {class: "com/fasterxml/jackson/databind/ObjectMapper", method: "readValue", desc: null, level: high}
     - {class: "com/thoughtworks/xstream/XStream", method: "fromXML", desc: null, level: high}
+    # Hessian (common in Dubbo)
+    - {class: "com/caucho/hessian/io/HessianInput", method: "readObject", desc: null, level: high}
+    - {class: "com/caucho/hessian/io/Hessian2Input", method: "readObject", desc: null, level: high}
+    # Kryo
+    - {class: "com/esotericsoftware/kryo/Kryo", method: "readClassAndObject", desc: null, level: high}
 reduce:
   max_candidates: 200
   # deser 向量需要保留 gadget chain 宿主库的可见性，

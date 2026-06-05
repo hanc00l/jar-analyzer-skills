@@ -11,6 +11,34 @@ discovery:
     - {class: "java/net/URL", method: "openConnection", desc: null, level: medium}
     - {class: "java/net/URL", method: "openStream", desc: null, level: medium}
     - {class: "java/net/HttpURLConnection", method: "connect", desc: null, level: medium}
+    # Spring RestTemplate
+    - {class: "org/springframework/web/client/RestTemplate", method: "getForObject", desc: null, level: high}
+    - {class: "org/springframework/web/client/RestTemplate", method: "postForObject", desc: null, level: high}
+    - {class: "org/springframework/web/client/RestTemplate", method: "postForEntity", desc: null, level: high}
+    - {class: "org/springframework/web/client/RestTemplate", method: "put", desc: null, level: high}
+    - {class: "org/springframework/web/client/RestTemplate", method: "delete", desc: null, level: high}
+    - {class: "org/springframework/web/client/RestTemplate", method: "exchange", desc: null, level: high}
+    - {class: "org/springframework/web/client/RestTemplate", method: "execute", desc: null, level: high}
+    # Apache HttpClient
+    - {class: "org/apache/http/impl/client/CloseableHttpClient", method: "execute", desc: null, level: high}
+    - {class: "org/apache/http/client/HttpClient", method: "execute", desc: null, level: high}
+    # OkHttp
+    - {class: "okhttp3/OkHttpClient", method: "newCall", desc: null, level: high}
+    - {class: "okhttp3/RealCall", method: "execute", desc: null, level: high}
+    # Spring WebClient (reactive)
+    - {class: "org/springframework/web/reactive/function/client/WebClient", method: "get", desc: null, level: high}
+    - {class: "org/springframework/web/reactive/function/client/WebClient", method: "post", desc: null, level: high}
+    - {class: "org/springframework/web/client/RestTemplate", method: "exchange", desc: null, level: high}
+    - {class: "org/springframework/web/client/RestTemplate", method: "getForEntity", desc: null, level: high}
+    - {class: "org/springframework/web/client/RestTemplate", method: "postForEntity", desc: null, level: high}
+    # WebClient (Spring WebFlux)
+    - {class: "org/springframework/web/reactive/function/client/WebClient", method: "retrieve", desc: null, level: high}
+    # OkHttp
+    - {class: "okhttp3/OkHttpClient", method: "newCall", desc: null, level: medium}
+    # Apache HttpClient
+    - {class: "org/apache/http/impl/client/CloseableHttpClient", method: "execute", desc: null, level: medium}
+    # Java 11+ HttpClient
+    - {class: "java/net/http/HttpClient", method: "send", desc: null, level: medium}
 reduce:
   max_candidates: 200
   # exclude_class_prefixes 由 assets/blacklist-vector.txt 自动提供 base

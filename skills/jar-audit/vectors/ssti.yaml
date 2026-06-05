@@ -1,7 +1,26 @@
 id: ssti
 name: Template Injection / Expression evaluation
 discovery:
-  # rules-only
+  sinks:
+    # SpEL
+    - {class: "org/springframework/expression/spel/standard/SpelExpressionParser", method: "parseExpression", desc: null, level: high}
+    - {class: "org/springframework/expression/Expression", method: "getValue", desc: null, level: high}
+    - {class: "org/springframework/expression/Expression", method: "setValue", desc: null, level: high}
+    # OGNL
+    - {class: "ognl/Ognl", method: "parseExpression", desc: null, level: high}
+    - {class: "ognl/Ognl", method: "getValue", desc: null, level: high}
+    - {class: "ognl/Ognl", method: "setValue", desc: null, level: high}
+    # FreeMarker
+    - {class: "freemarker/template/Template", method: "process", desc: null, level: medium}
+    # Velocity
+    - {class: "org/apache/velocity/runtime/RuntimeSingleton", method: "parse", desc: null, level: medium}
+    - {class: "org/apache/velocity/app/VelocityEngine", method: "evaluate", desc: null, level: medium}
+    # JEXL
+    - {class: "org/apache/commons/jexl3/JexlEngine", method: "createExpression", desc: null, level: high}
+    # MVEL
+    - {class: "org/mvel2/MVEL", method: "eval", desc: null, level: high}
+    # ScriptEngine (generic)
+    - {class: "javax/script/ScriptEngine", method: "eval", desc: null, level: high}
   rule_sources:
     vulnerability_keys:
       - "SpEL.getValue"

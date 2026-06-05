@@ -1,0 +1,208 @@
+# ============================================================
+# JAR 文件名前缀黑名单
+#
+# 用途：在嵌套 JAR 反编译前，按文件名前缀快速排除第三方库。
+# 匹配规则：JAR 文件名（不含路径）以前缀匹配即过滤。
+#
+# 格式：
+#   - # // /* 开头为注释
+#   - 每行一个前缀，不区分大小写
+#   - 匹配方式：JAR 文件名以该前缀开头则跳过
+#
+# 注意：
+#   此文件仅用于嵌套 JAR 的文件名预过滤（快速粗筛）。
+#   类路径级别的精确过滤仍由 blacklist-vector.txt 负责。
+# ============================================================
+
+# Spring 生态
+spring-
+spring-boot-
+spring-cloud-
+
+# Apache Commons / HTTP
+commons-
+httpclient
+httpcore
+httpasyncclient
+
+# Jackson
+jackson-
+
+# Netflix / Ribbon / Hystrix / RxJava
+netflix-
+ribbon-
+hystrix-
+rxjava
+rxnetty
+
+# Nacos
+nacos-
+
+# Netty
+netty-
+
+# Servo / Jersey
+servo-
+jersey-
+
+# Logging
+log4j-
+slf4j-
+jul-to-slf4j
+
+# Database drivers / pools / ORM
+mysql-connector-
+druid-
+hikaricp
+lettuce-
+mybatis-
+mapper-
+
+# Cloud SDK
+alibaba-
+
+# Feign
+feign-
+
+# Kafka
+kafka-
+
+# Other common libs
+guava-
+fastjson
+hutool-
+snakeyaml
+snappy-
+lz4-
+lombok
+aspectj-
+disruptor
+hamcrest
+junit
+validation-
+hibernate-validator
+classmate
+jboss-logging
+checker-
+error_prone
+jsr
+jakarta.
+javax.
+tomcat-
+hdrhistogram
+simpleclient
+failureaccess
+listenablefuture
+reactive-
+reactor-
+archaius
+
+# 加密/安全（bouncycastle 等，通常体积巨大）
+bcpkix
+bcprov
+bouncycastle-
+
+# 文档处理/办公库 — Aspose/POI/docx4j 等体积巨大且高度混淆，CFR 难以处理
+aspose-
+ooxml-schemas-
+ooxml-security-
+docx4j-
+docx4j-export-fo-
+pptx4j-
+xlsx4j-
+poi-
+poi-ooxml-
+poi-ooxml-schemas-
+xalan-
+xmlbeans-
+fop-
+pdfbox-
+fontbox-
+jaxb-
+opendope-
+
+# 模板引擎 — FreeMarker（保留 groovy 以支持代码审计 sink 检测）
+freemarker
+
+# 字节码/代码生成
+javassist
+antlr-
+antlr4-
+antlr-runtime-
+
+# API 文档/Swagger
+springfox-
+swagger-
+swagger-bootstrap-ui-
+
+# 缓存
+caffeine-
+
+# JBoss 组件
+jandex-
+
+# ORM/Hibernate
+hibernate-core-
+hibernate-commons-
+hibernate-jpa-
+
+# 数据库驱动
+ojdbc
+kingbase8-
+postgresql-
+mssql-jdbc-
+sqlite-jdbc-
+mariadb-java-
+
+# 工具/杂项
+animal-sniffer-
+mbassador-
+wmf2svg-
+lorem-
+latencyutils
+transmittable-thread-local-
+diffx-
+jaxen-
+jdom-
+xpp3-
+xmlpull-
+c3p0-
+
+# IDE/开发工具残留
+jrebel-
+rebel-
+rebel-remote-
+
+# Zipkin/Brave 分布式追踪
+zipkin-
+brave-
+brave-instrumentation-
+zipkin-reporter-
+zipkin-sender-
+
+# CAS 单点登录客户端
+jasig-
+cas-client-
+
+# XOM XML 库
+xom-
+
+# JSON 工具库
+json-lib-
+ezmorph-
+
+# SQL 解析器
+jsqlparser-
+
+# AspectJ 运行时
+aspectjrt-
+
+# EasyPoi
+easypoi-
+
+# GraphBuilder/CurvesAPI
+curvesapi-
+graphbuilder-
+
+# Alibaba ONS 消息客户端
+ons-client-

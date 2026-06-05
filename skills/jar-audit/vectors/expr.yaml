@@ -1,6 +1,19 @@
 id: expr
 name: Expression Injection (SpEL/OGNL/EL)
 discovery:
+  sinks:
+    # SpEL
+    - {class: "org/springframework/expression/spel/standard/SpelExpressionParser", method: "parseExpression", desc: null, level: high}
+    - {class: "org/springframework/expression/Expression", method: "getValue", desc: null, level: high}
+    - {class: "org/springframework/expression/Expression", method: "setValue", desc: null, level: high}
+    # OGNL
+    - {class: "ognl/Ognl", method: "parseExpression", desc: null, level: high}
+    - {class: "ognl/Ognl", method: "getValue", desc: null, level: high}
+    # EL (Unified EL / Jakarta EL)
+    - {class: "javax/el/ExpressionFactory", method: "createValueExpression", desc: null, level: high}
+    - {class: "javax/el/ExpressionFactory", method: "createMethodExpression", desc: null, level: high}
+    - {class: "jakarta/el/ExpressionFactory", method: "createValueExpression", desc: null, level: high}
+    - {class: "jakarta/el/ExpressionFactory", method: "createMethodExpression", desc: null, level: high}
   rule_sources:
     vulnerability_keys:
       - "SpEL.getValue"

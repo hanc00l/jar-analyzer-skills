@@ -165,7 +165,7 @@ class TestLoadVector(unittest.TestCase):
             self.assertTrue(v.id)
             self.assertGreater(len(v.reduce.exclude_class_prefixes), 50)
             count += 1
-        self.assertEqual(count, 17, "应有 17 个向量 YAML")
+        self.assertEqual(count, 21, "应有 21 个向量 YAML（含 crypto/info-leak/config-audit）")
 
     def test_sinks_preserved(self):
         """sinks 列表应正确解析。"""
@@ -177,12 +177,14 @@ class TestLoadVector(unittest.TestCase):
         self.assertIn("com/alibaba/fastjson/JSON", classes)
 
     def test_prefer_app_prefix_default(self):
-        """所有向量的 prefer_app_prefix 应为 True。"""
+        """所有向量的 prefer_app_prefix 应为 True（noauth 例外：需要全量端点）。"""
         vectors_dir = _SKILL_ROOT / "vectors"
         for yp in sorted(vectors_dir.glob("*.yaml")):
             if yp.name == "default_queue.yaml":
                 continue
             v = load_vector(str(yp))
+            if v.mode == "absence":
+                continue  # absence 模式需要全量端点，prefer_app_prefix 为 False
             self.assertTrue(v.reduce.prefer_app_prefix,
                             f"{v.id} prefer_app_prefix 应为 True")
 

@@ -2,6 +2,18 @@ id: xss
 name: XSS
 discovery:
   # uses jar-analyzer extension hook (UserCustom1)
+  sinks:
+    # Response writers that output unescaped content
+    - {class: "javax/servlet/http/HttpServletResponse", method: "getWriter", desc: null, level: medium}
+    - {class: "javax/servlet/http/HttpServletResponse", method: "getOutputStream", desc: null, level: medium}
+    - {class: "java/io/PrintWriter", method: "write", desc: null, level: low}
+    - {class: "java/io/PrintWriter", method: "println", desc: null, level: low}
+    - {class: "java/io/OutputStreamWriter", method: "write", desc: null, level: low}
+    # JSP writers
+    - {class: "javax/servlet/jsp/JspWriter", method: "write", desc: null, level: medium}
+    - {class: "javax/servlet/jsp/JspWriter", method: "print", desc: null, level: medium}
+    # Spring ModelAndView with redirect
+    - {class: "org/springframework/web/servlet/ModelAndView", method: "setViewName", desc: null, level: low}
   rule_sources:
     vulnerability_keys:
       - "UserCustom1"

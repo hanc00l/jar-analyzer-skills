@@ -12,7 +12,7 @@ jar-analyzer-skills/
 │   ├── SKILL.md                #   Skill 定义（状态机、禁止事项、铁律）
 │   ├── engine/                 #   Python 审计引擎（16 个模块）
 │   ├── scripts/                #   CLI 入口（cli.py → jaudit.py）
-│   ├── vectors/                #   17 个漏洞向量定义 + 默认队列
+│   ├── vectors/                #   21 个漏洞向量定义 + 默认队列
 │   ├── schemas/                #   JSON Schema（session/batch/freeze/verify 等）
 │   ├── assets/                 #   报告模板、严重性分级、覆盖率徽章
 │   ├── references/             #   数据库文档、战术库
@@ -31,8 +31,8 @@ jar-analyzer-skills/
 | `SKILL.md` | Skill 元数据 + 完整操作规程（状态机、禁止事项、环境约束） |
 | `engine/` | 审计引擎核心模块（16 个模块，详见下方） |
 | `scripts/cli.py` | CLI 薄壳入口 → `scripts/jaudit.py` 主逻辑（~70KB） |
-| `vectors/*.yaml` | 17 个漏洞向量定义（sinks、reduce 规则、reachability、batch 大小） |
-| `vectors/default_queue.yaml` | 默认扫描队列（16 个向量，按优先级排序） |
+| `vectors/*.yaml` | 21 个漏洞向量定义（sinks、reduce 规则、reachability、batch 大小） |
+| `vectors/default_queue.yaml` | 默认扫描队列（20 个向量，按优先级排序） |
 | `schemas/` | JSON Schema（session, batch, freeze, candidate.jsonl, verify.jsonl, inventory） |
 | `assets/` | 报告模板（Jinja2）、严重性分级（severity_rubric.yaml）、覆盖率徽章 |
 | `references/DATABASE.md` | jar-analyzer-engine 输出的 SQLite 数据库表结构文档 |
@@ -93,11 +93,11 @@ init [--jar <target.jar>]  →  build-db  →  profile  →  graph
 
 ## 审计向量
 
-17 个漏洞向量定义（`vectors/` 目录）：
+21 个漏洞向量定义（`vectors/` 目录）：
 
 `rce` `sqli` `xss` `ssrf` `deser` `xxe` `ssti` `lfi` `jndi` `file` `reflect` `expr` `redirect` `traversal` `log` `view` `auth`
 
-默认执行队列（16 个）定义在 `vectors/default_queue.yaml`（不含 `traversal`）。
+默认执行队列（20 个）定义在 `vectors/default_queue.yaml`（不含 `traversal`）。
 
 ## 铁律
 

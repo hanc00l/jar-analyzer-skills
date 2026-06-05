@@ -76,6 +76,27 @@ class ReduceCfg:
 
 
 @dataclass
+class AbsenceCfg:
+    """Configuration for absence-detection mode (find endpoints WITHOUT security annotations)."""
+    entry_table: str = "spring_method_table"
+    anno_keywords: list[str] = field(default_factory=list)
+
+
+@dataclass
+class ConfigCheck:
+    """A single config audit check: regex pattern match against config files."""
+    name: str
+    pattern: str
+    severity: str = "medium"
+
+
+@dataclass
+class ConfigAuditCfg:
+    """Configuration for config audit mode (scan config files for insecure patterns)."""
+    checks: list[ConfigCheck] = field(default_factory=list)
+
+
+@dataclass
 class VectorCfg:
     id: str
     name: str
@@ -87,6 +108,9 @@ class VectorCfg:
     batch_size: int
     rule_sources: RuleSources = field(default_factory=RuleSources)
     reduce: ReduceCfg = field(default_factory=ReduceCfg)
+    mode: str = "sink"  # "sink" (default) | "absence" | "config"
+    absence: AbsenceCfg = field(default_factory=AbsenceCfg)
+    config: ConfigAuditCfg = field(default_factory=ConfigAuditCfg)
 
 
 def _merge_excludes(
@@ -130,6 +154,17 @@ def load_vector(path: str, base_blacklist_path: Path | str | None = None) -> Vec
         exclude_class_prefixes=merged_excludes,
         prefer_app_prefix=bool(red.get("prefer_app_prefix", True)),
     )
+    # config mode checks
+    config_checks_raw = list(data.get("discovery", {}).get("config_checks", []))
+    config_checks = [
+        ConfigCheck(
+            name=str(c.get("name", "")),
+            pattern=str(c.get("pattern", "")),
+            severity=str(c.get("severity", "medium")),
+        )
+        for c in config_checks_raw
+    ]
+
     return VectorCfg(
         id=data["id"],
         name=data["name"],
@@ -141,4 +176,10 @@ def load_vector(path: str, base_blacklist_path: Path | str | None = None) -> Vec
         max_chars=int(data.get("evidence", {}).get("max_chars", 6000)),
         window_lines=int(data.get("evidence", {}).get("window_lines", 25)),
         batch_size=int(data.get("batch", {}).get("size", 5)),
+        mode=str(data.get("discovery", {}).get("mode", "sink")),
+        absence=AbsenceCfg(
+            entry_table=str(data.get("discovery", {}).get("absence", {}).get("entry_table", "spring_method_table")),
+            anno_keywords=list(data.get("discovery", {}).get("absence", {}).get("anno_keywords", [])),
+        ),
+        config=ConfigAuditCfg(checks=config_checks),
     )

@@ -1,0 +1,25 @@
+id: info-leak
+name: Information Leakage / Sensitive Data Exposure
+discovery:
+  mode: sink
+  sinks:
+    # Throwable.printStackTrace — stack trace leaked to stderr
+    - {class: "java/lang/Throwable", method: "printStackTrace", desc: null, level: medium}
+    # System.out.println — debug output remnant in production
+    - {class: "java/io/PrintStream", method: "println", desc: null, level: low}
+    - {class: "java/io/PrintStream", method: "print", desc: null, level: low}
+    # java.util.logging — sensitive data in log messages
+    - {class: "java/util/logging/Logger", method: "info", desc: null, level: low}
+    - {class: "java/util/logging/Logger", method: "warning", desc: null, level: low}
+    - {class: "java/util/logging/Logger", method: "severe", desc: null, level: low}
+reduce:
+  max_candidates: 100
+  prefer_app_prefix: true
+reachability:
+  max_depth: 6
+evidence:
+  engine: fernflower
+  max_chars: 6000
+  window_lines: 25
+batch:
+  size: 5

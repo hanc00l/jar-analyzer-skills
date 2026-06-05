@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import os, json, argparse, time, subprocess
+import os, json, argparse, time, subprocess, re
 import sys
 import shutil
 from pathlib import Path
@@ -306,6 +306,124 @@ def cmd_profile(args):
     except Exception:
         pass
 
+
+def _freeze_absence(run, db, cfg, db_path: str, args) -> None:
+    """Absence-detection mode: enumerate entry points (Spring endpoints by default)
+    and emit candidates for those that do NOT carry any of the configured auth annotations.
+
+    Unlike sink-mode freeze, this does NOT query method_call_table. Each candidate
+    IS itself an entry point, so reachability analysis is unnecessary (depth=0).
+    """
+    absence = cfg.absence
+    entry_table = absence.entry_table or "spring_method_table"
+    if not re.match(r'^[a-zA-Z_]\w*$', entry_table):
+        raise SystemExit(f"invalid entry_table name: {entry_table}")
+    keywords = [k.lower() for k in (absence.anno_keywords or [])]
+    if not keywords:
+        raise SystemExit(
+            "absence mode requires discovery.absence.anno_keywords "
+            "(e.g. ['preauthorize', 'secured', 'rolesallowed'])"
+        )
+
+    # Query all entry points
+    endpoints = db.q(
+        f"""SELECT jar_id, class_name, method_name, method_desc, restful_type, path
+            FROM {entry_table}"""
+    )
+
+    # Query annotations and build sets of protected endpoints
+    # Two levels: method-level (fine-grained) and class-level (applies to all methods)
+    anno_rows = db.q("SELECT jar_id, class_name, method_name, anno_name FROM anno_table")
+    auth_keys: set[tuple[int, str, str]] = set()
+    class_auth_keys: set[tuple[int, str]] = set()
+    for ar in anno_rows or []:
+        a = (ar.get("anno_name") or "").lower()
+        if any(k in a for k in keywords):
+            mn = ar.get("method_name")
+            if mn:
+                auth_keys.add((int(ar["jar_id"]), ar["class_name"], mn))
+            else:
+                # Class-level annotation: protects all methods in the class
+                class_auth_keys.add((int(ar["jar_id"]), ar["class_name"]))
+
+    # Endpoints without auth (neither method-level nor class-level annotation)
+    noauth = [
+        e for e in (endpoints or [])
+        if (int(e["jar_id"]), e["class_name"], e["method_name"]) not in auth_keys
+        and (int(e["jar_id"]), e["class_name"]) not in class_auth_keys
+    ]
+
+    # Sort: by class then method for stable output
+    noauth.sort(key=lambda e: (e["class_name"], e["method_name"], e.get("method_desc") or ""))
+
+    total_endpoints = len(endpoints or [])
+    total_with_auth = total_endpoints - len(noauth)
+    cap_applied = False
+    if len(noauth) > cfg.reduce.max_candidates and not args.no_cap:
+        noauth = noauth[: cfg.reduce.max_candidates]
+        cap_applied = True
+
+    # Build candidates in the same shape as sink-mode output for downstream compatibility
+    uniq: list[dict] = []
+    seen: set[str] = set()
+    for i, e in enumerate(noauth):
+        jid = int(e["jar_id"])
+        cn = e["class_name"]
+        mn = e["method_name"]
+        md = e.get("method_desc") or ""
+        nid = node_id(jid, cn, mn, md)
+        if nid in seen:
+            continue
+        seen.add(nid)
+        uniq.append({
+            "candidate_id": nid,
+            "caller_jar_id": jid,
+            "caller_class_name": cn,
+            "caller_method_name": mn,
+            "caller_method_desc": md,
+            "callee_class_name": "NO_AUTH",
+            "callee_method_name": "none",
+            "callee_method_desc": None,
+            "callee_jar_id": 0,
+            "entry_mapping": f"{e.get('restful_type', '')} {e.get('path', '')}".strip(),
+            "reachable": True,
+            "reach_depth": 0,
+        })
+
+    freeze = {
+        "vector": cfg.id,
+        "name": cfg.name,
+        "db": db_path,
+        "mode": "absence",
+        "enumeration": {
+            "rule": f"endpoints in {entry_table} without any of {keywords}",
+            "entry_table": entry_table,
+            "endpoints_total": total_endpoints,
+            "endpoints_with_auth": total_with_auth,
+            "endpoints_without_auth": total_endpoints - total_with_auth,
+            "candidates_emitted": len(uniq),
+            "cap_applied": cap_applied,
+        },
+        "fact_contract": "candidate_id = jar_id::class::method::sha256(desc)[0:12]",
+        "next": [
+            "Each candidate is an entry point lacking auth annotations.",
+            "Use evidence --decompile to inspect the controller method.",
+        ],
+    }
+
+    out_freeze = run.freeze_dir / f"freeze_{cfg.id}.json"
+    out_cand = run.candidates_dir / f"candidates_{cfg.id}.jsonl"
+    out_freeze.write_text(json.dumps(freeze, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    out_cand.unlink(missing_ok=True)
+    with out_cand.open("w", encoding="utf-8") as f:
+        for r in uniq:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+    print(out_freeze.as_posix())
+    print(out_cand.as_posix())
+
+
 def cmd_freeze(args):
     run = load_run(args.run)
     db_path = _env_or(args.db, "JA_DB")
@@ -313,6 +431,12 @@ def cmd_freeze(args):
 
     vector_path = _VECTORS_DIR / f"{args.vector}.yaml"
     cfg = load_vector(vector_path.as_posix())
+
+    # Branch on discovery mode: "absence" finds endpoints WITHOUT certain annotations;
+    # "sink" (default) finds callers of dangerous methods.
+    if cfg.mode == "absence":
+        _freeze_absence(run, db, cfg, db_path, args)
+        return
 
     # Expand sinks to exact descs (NO LIKE).
     # resolve sinks: vector sinks + (optional) jar-analyzer rule sources (vulnerability.yaml / dfs-sink.json)
@@ -528,9 +652,9 @@ def cmd_reach(args):
     def _is_auth_anno(a: str) -> bool:
         x = (a or "").lower()
         return any(k in x for k in [
-            "preauthorize", "postauthorize", "rolesallowed", "permitall", "denyall",
+            "preauthorize", "postauthorize", "rolesallowed",
             "requiresroles", "requirespermissions", "requiresauthentication",
-            "secured", "authentication", "authorization", "anonymous",
+            "secured", "authentication", "authorization",
         ])
     for ar in anno_rows:
         a = ar.get("anno_name")
@@ -1115,9 +1239,16 @@ def cmd_next(args):
 
     chosen = pool[:limit]
 
-    # batch id
+    # Guard: empty pool means no more candidates
+    if not chosen:
+        print(json.dumps({"done": True, "message": "no more candidates", "vector": cfg.id}, ensure_ascii=False))
+        return
+
+    # batch id (with collision guard for concurrent safety)
     existing = sorted(run.batches_dir.glob(f"batch_{cfg.id}_*.json"))
     batch_no = len(existing) + 1
+    while (run.batches_dir / f"batch_{cfg.id}_{batch_no:04d}.json").exists():
+        batch_no += 1
     batch_id = f"{cfg.id}-{batch_no:04d}"
 
     batch = {
@@ -1449,12 +1580,20 @@ def cmd_run(args):
         cmd_graph(SimpleNamespace(run=run_dir, db=args.db))
 
     # per-vector pipeline
+    skipped_run: list[str] = []
     for v in vectors:
-        cmd_freeze(SimpleNamespace(run=run_dir, vector=v, db=args.db, cwd=args.cwd, no_cap=args.no_cap))
-        if not args.skip_reach:
-            cmd_reach(SimpleNamespace(run=run_dir, vector=v, db=args.db, entry_no_auth_hints=args.entry_no_auth_hints))
-        # create first batch for LLM
-        cmd_next(SimpleNamespace(run=run_dir, vector=v, limit=args.batch or None, allow_unreachable=args.allow_unreachable))
+        try:
+            cmd_freeze(SimpleNamespace(run=run_dir, vector=v, db=args.db, cwd=args.cwd, no_cap=args.no_cap))
+            if not args.skip_reach:
+                cmd_reach(SimpleNamespace(run=run_dir, vector=v, db=args.db, entry_no_auth_hints=args.entry_no_auth_hints))
+            # create first batch for LLM
+            cmd_next(SimpleNamespace(run=run_dir, vector=v, limit=args.batch or None, allow_unreachable=args.allow_unreachable))
+        except SystemExit as e:
+            reason = str(e) or "unknown error"
+            print(f"[run] Vector {v} SKIPPED: {reason}", file=sys.stderr)
+            skipped_run.append(v)
+    if skipped_run:
+        print(f"[run] Skipped {len(skipped_run)}/{len(vectors)} vectors: {', '.join(skipped_run)}", file=sys.stderr)
 
     print(run_dir)
 
@@ -1519,12 +1658,20 @@ def cmd_auto_audit(args):
     if not vectors:
         raise SystemExit("no vectors selected")
     print(f"[auto-audit] Step 5/6: Processing {len(vectors)} vectors...")
+    skipped: list[str] = []
     for v in vectors:
         print(f"[auto-audit]   Vector: {v}")
-        cmd_freeze(SimpleNamespace(run=run_dir, vector=v, db=str(db_path), cwd=None, no_cap=args.no_cap))
-        cmd_reach(SimpleNamespace(run=run_dir, vector=v, db=str(db_path), entry_no_auth_hints=args.entry_no_auth_hints))
-        # allow-unreachable: when no Spring/Servlet entries exist, still emit candidates for manual review
-        cmd_next(SimpleNamespace(run=run_dir, vector=v, limit=args.batch or None, allow_unreachable=True))
+        try:
+            cmd_freeze(SimpleNamespace(run=run_dir, vector=v, db=str(db_path), cwd=None, no_cap=args.no_cap))
+            cmd_reach(SimpleNamespace(run=run_dir, vector=v, db=str(db_path), entry_no_auth_hints=args.entry_no_auth_hints))
+            # allow-unreachable: when no Spring/Servlet entries exist, still emit candidates for manual review
+            cmd_next(SimpleNamespace(run=run_dir, vector=v, limit=args.batch or None, allow_unreachable=True))
+        except SystemExit as e:
+            reason = str(e) or "unknown error"
+            print(f"[auto-audit]   Vector {v} SKIPPED: {reason}", file=sys.stderr)
+            skipped.append(v)
+    if skipped:
+        print(f"[auto-audit] Skipped {len(skipped)}/{len(vectors)} vectors: {', '.join(skipped)}", file=sys.stderr)
 
     # 6. Output next-step instructions
     python_cmd = _detect_python_cmd()
