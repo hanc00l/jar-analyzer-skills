@@ -406,3 +406,31 @@ aj/
 net/sf/jsqlparser/
 test/org/
 module-info
+
+# ============================================================
+# 二十三、基于实际反编译分析发现的遗漏第三方库
+# ============================================================
+
+# Jodd 工具库
+jodd/
+
+# Thumbnailator 图片缩放库
+net/coobird/
+
+# Base64 库
+net/iharder/
+
+# JSON-smart 库
+net/minidev/
+
+# Jettison JSON 库
+org/codehaus/jettison/
+
+# ini4j INI 文件解析库
+org/ini4j/
+
+# JDOM2 XML 库
+org/jdom2/
+
+# Shaded Protobuf
+shaded/protobuf/

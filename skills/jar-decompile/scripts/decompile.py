@@ -41,9 +41,9 @@ _SKILL_ROOT = _SCRIPT_DIR.parent
 _CFR_JAR = _SKILL_ROOT / "bin" / "cfr-0.152.jar"
 _FERN_JAR = _SKILL_ROOT / "bin" / "fernflower.jar"
 _DEFAULT_BLACKLIST = (
-    _SKILL_ROOT / ".." / "jar-audit" / "assets" / "blacklist-vector.txt"
+    _SKILL_ROOT / "assets" / "blacklist-vector.txt"
 ).resolve()
-_JAR_FILENAME_BLACKLIST = _SKILL_ROOT / "assets" / "jar-filename-blacklist.txt"
+_JAR_FILENAME_BLACKLIST = _SKILL_ROOT / "assets" / "blacklist-jar-filename.txt"
 
 # 审计有价值的资源文件扩展名
 _RESOURCE_EXTENSIONS = {
@@ -804,7 +804,7 @@ def main() -> None:
     parser.add_argument("--output", default=None, help="输出目录（默认: ./decompile-output）")
     parser.add_argument(
         "--blacklist", default=None,
-        help="黑名单文件路径（默认: ../jar-audit/assets/blacklist-vector.txt）",
+        help="黑名单文件路径（默认: assets/blacklist-vector.txt）",
     )
     parser.add_argument(
         "--decompiler", choices=["auto", "cfr", "fernflower"], default="auto",

@@ -55,7 +55,8 @@ skills/jar-decompile/
 ├── scripts/
 │   └── decompile.py          # 核心脚本（~970 行）
 ├── assets/
-│   └── jar-filename-blacklist.txt  # JAR 文件名黑名单（208 条前缀）
+│   ├── blacklist-jar-filename.txt  # JAR 文件名黑名单（166 条前缀）
+│   └── blacklist-vector.txt        # 类路径黑名单（独立副本）
 └── bin/
     ├── cfr-0.152.jar         # CFR 反编译器（JDK 6+，默认）
     └── fernflower.jar        # fernflower 反编译器（JDK 21+）

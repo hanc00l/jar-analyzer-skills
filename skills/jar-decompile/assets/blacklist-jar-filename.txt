@@ -206,3 +206,124 @@ graphbuilder-
 
 # Alibaba ONS 消息客户端
 ons-client-
+
+# ============================================================
+# 补充：基于实际反编译分析发现的遗漏第三方库
+# ============================================================
+
+# JBoss 组件
+jboss-
+
+# Jodd 工具库
+jodd-
+
+# Thumbnailator 图片缩放库
+thumbnailator-
+
+# JSON-smart 库
+json-smart-
+
+# Jettison JSON 库
+jettison-
+
+# ini4j INI 文件解析库
+ini4j-
+
+# JDOM2 XML 库
+jdom2-
+
+# Protobuf（Shaded 版本）
+shaded-protobuf-
+
+# ============================================================
+# 补充：用户提供的遗漏第三方库列表
+# ============================================================
+
+# ByteBuddy 字节码生成
+byte-buddy-
+
+# LDAP 客户端
+jldap-
+
+# dolphin-data（待确认是否业务库）
+dolphin-data-
+
+# MyBatis 分页插件
+pagehelper-
+
+# 阿里云 SDK
+aliyun-
+aliyun-sdk-
+
+# OkHttp IO 库
+okio-
+
+# XML 解析库
+woodstox-core-asl-
+
+# 测试框架
+mockito-core-
+assertj-core-
+
+# XML 处理库
+axiom-api-
+
+# AOP 库
+aspectjweaver-
+
+# GeoTools 库
+gt-epsg-hsql-
+
+# ODF 文档处理
+odfdom-
+
+# JAX-WS 工具
+jaxws-tools-
+
+# 时间库
+joda-time-
+
+# Apache 库
+apache-
+
+# 几何库
+jts-core-
+
+# common（待确认是否业务库）
+common-
+
+# XML 解析库
+dom4j-
+
+# 查询框架
+querydsl-
+
+# C3P0 依赖
+mchange-commons-
+
+# HTTP 客户端
+okhttp-
+
+# 日志库
+logback-
+
+# 消息队列
+activemq-
+
+# Google HTTP 客户端
+google-http-client-
+
+# Apache HTTP MIME
+httpmime-
+
+# MinIO 对象存储
+minio-
+
+# CSV 处理
+opencsv-
+
+# Redis 客户端
+jedis-
+
+# RabbitMQ 客户端
+amqp-client-

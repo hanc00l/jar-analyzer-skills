@@ -1,0 +1,436 @@
+# ============================================================
+# jar-audit 向量级黑名单（候选约简阶段使用）
+#
+# 用途：在 freeze/reduce 阶段过滤掉非应用自身的第三方类，
+#       让候选集聚焦业务代码。sink 匹配不受此影响——
+#       sink 由 dfs-sink.json 和各向量 YAML 的 sinks 列表
+#       独立定义和匹配。
+#
+# 与引擎级黑名单的关系：
+#   - 引擎级（blacklist-engine.txt）：build-db 阶段把类从数据库
+#     彻底剔除，sink 也会丢失，所以约束严格
+#   - 向量级（本文件）：仅过滤候选调用者，sink 仍可通过独立匹配
+#     命中，约束可以更宽松
+#   - 本文件包含引擎级的所有规则 + 额外的框架/SDK/驱动等
+#
+# 自动加载机制：
+#   engine/vectors.py 在加载每个向量 YAML 时自动读取本文件作为
+#   base，向量 YAML 中 exclude_class_prefixes 字段是 ADDITIVE
+#   （在 base 之上追加）。如需完全替换 base，请在向量 YAML
+#   reduce 段加 `replace_base_exclude: true`。
+#
+# 格式说明（与 ListParser 一致）：
+#   - # // /* 开头为注释
+#   - 内部把 . 转 / ，尾部 * 自动去除
+#   - 尾部 / 表示包前缀匹配（startsWith）
+#   - 无尾部 / 表示精确类名匹配（equals）
+# ============================================================
+
+# ============================================================
+# 一、JDK / 运行时（包含所有 sink 方法的宿主：
+# Runtime.exec、ProcessBuilder、InitialContext.lookup、
+# Statement.execute 等。仅在向量级排除安全——sink 已独立匹配）
+# ============================================================
+java/
+javax/
+jakarta/
+jdk/
+sun/
+com/sun/
+sunw/
+org/w3c/
+org/xml/
+org/ietf/
+org/jcp/
+
+# ============================================================
+# 二、Spring 生态
+# ============================================================
+org/springframework/
+io/spring/
+
+# ============================================================
+# 三、Apache 基金会
+# 谨慎：deser 向量审计 commons-collections gadget 时，
+#    应通过 replace_base_exclude 机制保留
+#    org/apache/commons/collections/ 子包
+# ============================================================
+org/apache/
+
+# ============================================================
+# 四、JSON / 序列化库（其 sink 已在向量 YAML 中独立定义）
+# ============================================================
+com/fasterxml/
+org/codehaus/jackson/
+com/alibaba/fastjson/
+com/thoughtworks/xstream/
+com/esotericsoftware/
+com/caucho/
+com/google/protobuf/
+org/yaml/snakeyaml/
+
+# ============================================================
+# 五、ORM / 数据库驱动 / 连接池
+# ============================================================
+org/hibernate/
+org/mybatis/
+org/apache/ibatis/
+org/postgresql/
+com/mysql/
+com/microsoft/sqlserver/
+oracle/jdbc/
+oracle/sql/
+org/mariadb/jdbc/
+com/zaxxer/
+com/mchange/
+org/jooq/
+org/flywaydb/
+org/liquibase/
+com/alibaba/druid/
+org/sqlite/
+com/kingbase8/
+
+# ============================================================
+# 六、Google 库（Guava、Gson、Protobuf、Guice、Cloud SDK 等）
+# ============================================================
+com/google/
+
+# ============================================================
+# 七、Web 服务器 / Servlet 容器
+# ============================================================
+org/eclipse/jetty/
+io/undertow/
+org/glassfish/
+
+# ============================================================
+# 八、网络底层 / RPC（Netty 是 Java 网络核心，务必排除）
+# ============================================================
+io/netty/
+io/grpc/
+io/vertx/
+io/dropwizard/
+
+# ============================================================
+# 九、HTTP 客户端
+# 注：ssrf 向量审计时，若需追踪 HttpClient 调用链，
+#     可在向量 YAML 中用 replace_base_exclude 保留
+#     org/apache/http/ 或 com/squareup/
+# ============================================================
+com/squareup/
+okhttp3/
+okhttp/
+okio/
+
+# ============================================================
+# 十、NoSQL / 搜索 / 缓存
+# ============================================================
+com/mongodb/
+org/mongodb/
+redis/clients/
+io/lettuce/
+org/redisson/
+org/elasticsearch/
+org/infinispan/
+com/hazelcast/
+com/datastax/
+net/spy/memcached/
+com/whalin/MemCached/
+com/github/ben-manes/caffeine/
+org/ehcache/
+
+# ============================================================
+# 十一、消息队列 / 响应式
+# ============================================================
+com/rabbitmq/
+io/reactivex/
+reactor/
+org/reactivestreams/
+
+# ============================================================
+# 十二、加密 / 安全库（其 sink 已在向量中独立定义）
+# ============================================================
+org/bouncycastle/
+com/nimbusds/
+org/keycloak/
+io/jsonwebtoken/
+
+# ============================================================
+# 十三、模板引擎（SSTI sink 已在向量中独立定义）
+# 注：ssti 向量审计时若需保留模板引擎内部调用链，
+#     用 replace_base_exclude 覆盖
+# ============================================================
+org/thymeleaf/
+org/freemarker/
+org/apache/velocity/
+com/github/jknack/
+# ognl/  — ⚠️  仅向量级！Ognl.getValue() 是表达式注入 sink，绝不可加入引擎级
+ognl/
+
+# ============================================================
+# 十四、XML 处理库（XXE sink 在 javax/xml/parsers/ 下）
+# 注：xxe 向量审计时若需追踪第三方 XML 解析器内部链，
+#     用 replace_base_exclude 覆盖
+# ============================================================
+org/dom4j/
+org/apache/xerces/
+org/apache/xalan/
+com/ctc/wstx/
+org/codehaus/woodstox/
+org/openxmlformats/
+
+# ============================================================
+# 十五、云服务商 SDK
+# ============================================================
+com/amazonaws/
+software/amazon/
+com/azure/
+com/alibaba/cloud/
+com/alibaba/csp/sentinel/
+com/alibaba/nacos/
+com/aliyun/
+com/aliyuncs/
+
+# ============================================================
+# 十六、其他常见库 / 框架
+# ============================================================
+# org/codehaus/ 的特定子包（jackson/groovy/woodstox）已在 §四/§十八/§十四 分别覆盖；
+# 此处仅列尚未被覆盖的 codehaus 子包及纯工具库
+org/codehaus/janino/
+org/codehaus/plexus/
+org/jsoup/
+com/vaadin/
+org/osgi/
+org/beanshell/
+netscape/
+mozilla/
+weblogic/
+play/
+org/json/
+com/jayway/jsonpath/
+com/novell/ldap/
+org/geotools/
+org/xerial/snappy/
+org/odftoolkit/
+org/locationtech/jts/
+com/querydsl/
+io/minio/
+com/netflix/
+com/opencsv/
+
+# ============================================================
+# 十七、其他驱动 / 工具
+# ============================================================
+com/xxl/job/
+com/github/pagehelper/
+
+
+# ============================================================
+# 十八、继承自引擎级黑名单的安全排除子集
+# （日志、测试、字节码、监控、Kotlin/Scala、工具类等）
+# 此处重复列出便于向量级文件独立使用——build-db 阶段
+# 已用 blacklist-engine.txt 排除过，向量级再次排除是
+# 防御性冗余（数据库可能由其他方式构建）
+# ============================================================
+
+# 日志
+org/slf4j/
+ch/qos/logback/
+org/apache/logging/
+org/apache/log4j/
+org/jboss/logging/
+
+# 测试
+org/junit/
+org/mockito/
+org/hamcrest/
+org/assertj/
+org/testcontainers/
+org/seleniumhq/
+org/jacoco/
+org/powermock/
+org/easymock/
+org/jmock/
+org/testng/
+io/cucumber/
+org/awaitility/
+
+# 字节码/代码生成
+org/projectlombok/
+org/mapstruct/
+org/javassist/
+org/ow2/
+org/aspectj/
+org/reflections/
+net/sf/cglib/
+net/bytebuddy/
+org/objenesis/
+
+# 监控
+io/micrometer/
+io/opentelemetry/
+io/prometheus/
+org/zipkin/
+io/zipkin/
+brave/
+
+# 注解
+org/jetbrains/
+org/intellij/
+
+# API 文档
+io/swagger/
+io/springfox/
+org/springdoc/
+
+# Kotlin/Scala/Groovy
+kotlin/
+kotlinx/
+scala/
+scalap/
+akka/
+groovy/
+org/codehaus/groovy/
+
+# 工具类
+info/picocli/
+org/antlr/
+com/typesafe/
+
+# 调度/时间
+org/quartz/
+org/joda/
+
+# 数据库驱动
+org/sqlite/
+
+# 消息队列/响应式（引擎级新增，防御性冗余）
+com/rabbitmq/
+io/reactivex/
+reactor/
+org/reactivestreams/
+okio/
+
+# 云服务商 SDK（引擎级新增，防御性冗余）
+com/amazonaws/
+software/amazon/
+com/azure/
+com/alibaba/cloud/
+com/alibaba/csp/sentinel/
+com/alibaba/nacos/
+com/aliyun/
+com/aliyuncs/
+
+# 分布式调度
+com/xxl/job/
+
+# APM / 错误追踪
+io/sentry/
+com/newrelic/
+com/datadoghq/
+io/opentracing/
+
+# 注解/静态分析
+org/checkerframework/
+com/github/spotbugs/
+edu/umd/cs/findbugs/
+
+# 其他安全工具库
+com/fasterxml/uuid/
+com/beust/jcommander/
+org/jline/
+com/carrotsearch/hppc/
+# ============================================================
+# 十九、补充：常见但尚未被前十八节覆盖的第三方库
+# ============================================================
+
+# 以下库已通过 §十八 防御性冗余、§十一、§十五 覆盖：
+#   - 云服务商 SDK (§十五) + §十八
+#   - 消息队列/响应式 (§十一) + §十八
+#   - APM/追踪、注解/静态分析、工具库 → §十八
+
+# 以下为前十八节未覆盖的补充条目：
+com/googlecode/              # Google Code 归档库（JSON-simple/guice 非官方版本等）
+io/smallrye/                 # SmallRye（MicroProfile 实现）
+org/eclipse/microprofile/    # MicroProfile API
+com/roncoo/pay/              # 龙果支付
+com/xuxueli/                 # XXL 系列（已另列 xxl-job，此处兜底）
+org/springside/              # SpringSide（Spring 扩展/示例框架）
+cn/hutool/                    # Hutool 5.x 旧包名（新包名 org/dromara/hutool/ 已覆盖）
+org/dromara/                 # Dromara 社区（Hutool/Sa-Token 等常见国产组件）
+com/xiaoleilu/hutool/        # Hutool 早期包名
+
+# ============================================================
+# 二十、办公文档/商业库（aspose/docx4j 等密闭/混淆库）
+# ============================================================
+com/aspose/
+asposewobfuscated/
+org/docx4j/
+org/xlsx4j/
+org/pptx4j/
+org/plutext/
+org/glox4j/
+org/opendope/
+net/arnx/wmf2svg/
+
+# ============================================================
+# 二十一、事件总线/工具/杂项
+# ============================================================
+net/engio/mbassy/
+org/LatencyUtils/
+org/merlin/io/
+com/topologi/diffx/
+com/ziyao/ideal/
+com/a3test/
+com/thedeanda/lorem/
+com/alibaba/ttl/
+com/alibaba/ons/
+springfox/
+zipkin2/
+org/docx4j/org/apache/
+org/xlsx4j/org/apache/
+library/bouncycastle/
+library/org/bouncycastle/
+
+# ============================================================
+# 二十二、XML/JSON/表达式/字节码工具库
+# ============================================================
+nu/xom/
+net/sf/json/
+net/sf/ezmorph/
+com/graphbuilder/
+org/jasig/
+org/jvnet/
+org/objectweb/
+cn/afterturn/
+aj/
+net/sf/jsqlparser/
+test/org/
+module-info
+
+# ============================================================
+# 二十三、基于实际反编译分析发现的遗漏第三方库
+# ============================================================
+
+# Jodd 工具库
+jodd/
+
+# Thumbnailator 图片缩放库
+net/coobird/
+
+# Base64 库
+net/iharder/
+
+# JSON-smart 库
+net/minidev/
+
+# Jettison JSON 库
+org/codehaus/jettison/
+
+# ini4j INI 文件解析库
+org/ini4j/
+
+# JDOM2 XML 库
+org/jdom2/
+
+# Shaded Protobuf
+shaded/protobuf/

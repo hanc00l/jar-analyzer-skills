@@ -144,3 +144,31 @@ com/fasterxml/uuid/
 com/beust/jcommander/
 org/jline/
 com/carrotsearch/hppc/
+
+# ============================================================
+# 补充：基于实际反编译分析发现的遗漏第三方库
+# ============================================================
+
+# Jodd 工具库 —— 通用工具，无安全 sink
+jodd/
+
+# Thumbnailator 图片缩放库 —— 无安全 sink
+net/coobird/
+
+# Base64 库 —— 无安全 sink
+net/iharder/
+
+# JSON-smart 库 —— 无安全 sink
+net/minidev/
+
+# Jettison JSON 库 —— 无安全 sink
+org/codehaus/jettison/
+
+# ini4j INI 文件解析库 —— 无安全 sink
+org/ini4j/
+
+# Shaded Protobuf —— 无安全 sink
+shaded/protobuf/
+
+# 注意：org/jdom2/ 未加入引擎级，因为 JDOM2 是 XML 解析库，
+# 可能存在 XXE sink，需保留在数据库中供 xxe 向量审计

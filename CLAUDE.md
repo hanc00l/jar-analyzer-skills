@@ -20,7 +20,9 @@ jar-analyzer-skills/
 ├── skills/jar-decompile/       # ★ 辅助 Skill：JAR 反编译 + 黑名单过滤
 │   ├── SKILL.md                #   Skill 定义
 │   ├── scripts/decompile.py    #   核心反编译脚本（~970 行）
-│   ├── assets/                 #   JAR 文件名黑名单（208 条规则）
+│   ├── assets/                 #   黑名单文件（独立于 jar-audit）
+│   │   ├── blacklist-jar-filename.txt  # JAR 文件名前缀黑名单（166 条规则）
+│   │   └── blacklist-vector.txt        # 类路径黑名单（与 jar-audit 一致）
 │   └── bin/                    #   cfr-0.152.jar + fernflower.jar
 ├── jar-audit-agent/            # 参考：早期全自动 Agent 原型（gitignore 排除）
 ├── jar-analyzer-engine/        # 参考：引擎源码（gitignore 排除）
@@ -72,7 +74,8 @@ jar-analyzer-skills/
 |-----------|------|
 | `SKILL.md` | Skill 元数据 + 操作说明 |
 | `scripts/decompile.py` | 核心反编译脚本（CFR/fernflower + 双层黑名单 + 逐 JAR 并行） |
-| `assets/jar-filename-blacklist.txt` | JAR 文件名前缀黑名单（208 条规则，快速预过滤） |
+| `assets/blacklist-jar-filename.txt` | JAR 文件名前缀黑名单（166 条规则，快速预过滤） |
+| `assets/blacklist-vector.txt` | 类路径黑名单（与 jar-audit 一致，独立副本） |
 | `bin/cfr-0.152.jar` | CFR 反编译器（JDK 6+，默认） |
 | `bin/fernflower.jar` | fernflower 反编译器（JDK 21+，可选） |
 
